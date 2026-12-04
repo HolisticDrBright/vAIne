@@ -2,6 +2,10 @@
 
 vAIne is an early, standalone mobile prototype for visual skin wellness check-ins. Skin is its only module: it describes visible skin appearance, builds a daily routine, and tracks progress with matched photos. It never diagnoses anything. It is intentionally separate from AI Longevity Pro and every other existing product repository.
 
+## Launch pricing
+
+Launch vAIne free and earn commissions on attributed affiliate purchases. Product purchases are optional. To evaluate the model, compare actual commissions after returns with analysis and operating costs over a 90-day cohort, including repeat purchases. If revenue is insufficient, consider adding a $4.99 monthly subscription alongside affiliates after a separate pricing decision.
+
 ## Current prototype
 
 The local prototype contains a synthetic results journey plus a local-only camera beta:
