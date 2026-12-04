@@ -174,8 +174,8 @@ export default function ProductsScreen() {
         {fictional
           ? 'The reviewed product list is empty, so routines use these clearly labeled fictional samples. Once reviewed products are loaded, they replace the samples automatically.'
           : betaCatalogTestingEnabled
-            ? 'This TestFlight beta enables sufficiently identified topical products as research previews so you can test matching and budget choices. Hard safety blockers, unverified sunscreens, devices, supplements, and missing products remain outside personalized routines.'
-            : 'Products below come from your reviewed product list. Routines pick from this list only; nothing commercial affects the order.'}
+            ? 'Research previews are available to browse. Only approved products can enter your routine.'
+            : 'Products below come from your reviewed product list. Only approved products can enter routines. Commercial links never affect the order.'}
       </Text>
 
       <View style={styles.summary}>
@@ -202,7 +202,8 @@ export default function ProductsScreen() {
 
       <View style={styles.list}>
         {evaluated.map(({ product, status, interest, evidence, slotRank, specialtyRank }) => {
-          const badge = statusLabel(status);
+          const preview = product.catalogState === 'research_only';
+          const badge = preview ? { label: 'BROWSE ONLY', tone: 'muted' } : statusLabel(status);
           const types = product.productTypes ?? [];
           return (
             <View key={product.id} style={styles.row}>
@@ -225,7 +226,7 @@ export default function ProductsScreen() {
               {evidence.matchedSignals.length ? <Text style={styles.note}>Evidence signals: {evidence.matchedSignals.join(', ')}. Product-specific evidence and limits are identified below when available.</Text> : null}
               {product.cautionNote ? <Text style={styles.caution}>Caution: {product.cautionNote}</Text> : null}
               {product.note ? <Text style={styles.note}>Note: {product.note}</Text> : null}
-              <Text style={styles.statusBody}>{statusBody(status)}</Text>
+              <Text style={styles.statusBody}>{preview ? "Awaiting review. This product cannot enter a routine." : statusBody(status)}</Text>
               {!fictional ? <AdvancedProductEvidenceDetails productId={product.id} /> : null}
               {!fictional ? <ProductProtocolDetails product={product} /> : null}
               <ProductPurchaseLink productId={product.id} productName={product.productName} />

@@ -36,11 +36,11 @@ export const HOW_WE_PICK_STEPS: readonly HowWePickStep[] = [
   },
   {
     title: '4. Then your budget',
-    body: 'Products above the per-product price you chose are removed. Among equal matches the lower list price wins; with no price limit a higher price breaks only an otherwise equal tie. Price never improves a match.',
+    body: 'Research previews are browse-only. Products above the per-product price you chose are removed. A total spending cap counts each new product once and excludes new items without a verified USD price. Among equal matches the lower list price wins; with no price limit a higher price breaks only an otherwise equal tie. Price never improves a match.',
   },
   {
     title: '5. Your shopping list and routine size shape the final plan',
-    body: 'Types you said you are shopping for come first when a role is filled, and the plan stops at the number of products you said you would realistically use.',
+    body: 'Within a routine role, eligible products on your shelf get priority, followed by the types you are shopping for, and the plan stops at the number of products you said you would realistically use.',
   },
   {
     title: 'What never influences the pick',

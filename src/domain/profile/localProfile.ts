@@ -33,6 +33,7 @@ export const routineSafetyIntakeSchema = z.object({
   knownAllergyOrReaction: safetyAnswerSchema,
   currentStrongActives: safetyAnswerSchema,
   avoidFragrance: z.boolean(),
+  totalBudget: z.enum(['up_to_25', 'up_to_50', 'up_to_100', 'no_limit']).optional(),
   budgetPreference: z.enum(['up_to_25', 'up_to_50', 'up_to_100', 'no_limit']),
   routineProductCount: z.union([z.literal(2), z.literal(4), z.literal(6), z.literal(8)]).default(4),
   /** Specific ingredients to avoid; empty when none were named. */
@@ -98,6 +99,8 @@ export const consentDefaultsSchema = z.object({
 }).strict();
 
 export const localProfileSchema = z.object({
+  shelf: z.array(z.object({ name: z.string().trim().min(1).max(100), slot: z.enum(['cleanse','support','hydrate','protect','weekly']), productId: z.string().nullable() })).max(100).optional(),
+  timeline: z.array(z.object({ at: z.string(), text: z.string().max(240) })).max(120).optional(),
   version: z.literal(LOCAL_PROFILE_VERSION),
   updatedAtIso: z.string(),
   routineIntake: routineSafetyIntakeSchema.nullable(),
@@ -141,12 +144,16 @@ export function parseLocalProfile(input: unknown): LocalProfile | null {
 }
 
 export function isProfileEmpty(profile: LocalProfile): boolean {
-  return profile.routineIntake === null
+  return !profile.shelf?.length && !profile.timeline?.length && profile.routineIntake === null
     && profile.lastCheckIn === null
     && profile.consentDefaults === null
     && profile.reminder === null
     && profile.planLog === null
     && profile.productDecisions === null;
+}
+
+export function recordEvent(profile: LocalProfile, at: string, text: string): LocalProfile {
+  return { ...profile, updatedAtIso: at, timeline: [{ at, text }, ...(profile.timeline ?? [])].slice(0, 120) };
 }
 
 export const emptyDecisions: ProductDecisions = { inProtocol: [], notForMe: [] };
@@ -165,7 +172,9 @@ export function withProductDecision(profile: LocalProfile, productId: string, de
   if (decision === 'not_for_me') notForMe.push(productId);
   const next = productDecisionsSchema.parse({ inProtocol, notForMe });
   const empty = next.inProtocol.length === 0 && next.notForMe.length === 0;
-  return { ...profile, productDecisions: empty ? null : next, updatedAtIso: nowIso };
+  if (JSON.stringify(next) === JSON.stringify(current)) return profile;
+  const label = decision === 'in_protocol' ? 'Added to routine' : decision === 'not_for_me' ? 'Set aside' : 'Cleared preference';
+  return recordEvent({ ...profile, productDecisions: empty ? null : next }, nowIso, label + ' · ' + productId.replace(/[-_]/g, ' '));
 }
 
 /** Puts `replacementId` into the protocol in place of `replacedId`, which is set aside. */
@@ -195,7 +204,9 @@ export function withLastCheckIn(
   // Re-validate through the photo-free schema so a record can only be
   // remembered in the allow-listed shape.
   const lastCheckIn = record ? rememberedAnalysisRecordSchema.parse(record) : null;
-  return { ...profile, lastCheckIn, updatedAtIso: nowIso };
+  const updated = { ...profile, lastCheckIn, updatedAtIso: nowIso };
+  return lastCheckIn?.mode === 'live' && lastCheckIn.analysisId !== profile.lastCheckIn?.analysisId
+    ? recordEvent(updated, nowIso, 'Completed a skin check-in') : updated;
 }
 
 export function withReminder(

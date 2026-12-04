@@ -72,6 +72,10 @@ export default function OverviewScreen() {
             : 'The report below is fictional sample content. It was not produced from your photos, and no image was uploaded or analyzed.'}</Text>
       </View>
 
+      <InfoCard title={live ? 'Your first takeaway' : 'Sample takeaway'} body={lead[0]?.text ?? result.summary} />
+      {result.professionalReview.recommended
+        ? <InfoCard title="Consider a professional look" body={result.professionalReview.reason ?? 'Consider having this area reviewed by a qualified healthcare professional.'} tone="gold" />
+        : <PrimaryButton label={routineProfile ? 'See tonight’s routine' : 'Build tonight’s routine'} onPress={() => router.push({ pathname: routineProfile ? '/routine' : '/routine-intake', params: { period: 'pm' } })} />}
       {remembered ? null : <LocalCaptureStrip captures={session.captures} />}
       {remembered ? null : session.captures.length ? (
         <SecondaryButton
@@ -136,9 +140,6 @@ export default function OverviewScreen() {
         {metrics.map((metric) => <MetricBar key={metric.label} {...metric} />)}
       </View>
 
-      {result.professionalReview.recommended ? (
-        <InfoCard title="Consider a professional look" body={result.professionalReview.reason ?? 'Consider having this area reviewed by a qualified healthcare professional.'} tone="gold" />
-      ) : null}
       <InfoCard title="What can change this view" body={result.limitations[0]} tone="lilac" />
       <PrimaryButton label="Explore facial zones" onPress={() => router.push('/zones')} />
       <SecondaryButton label={routineProfile ? 'Open today’s routine' : 'Build today’s routine'} onPress={() => router.push(routineProfile ? '/routine' : '/routine-intake')} />
