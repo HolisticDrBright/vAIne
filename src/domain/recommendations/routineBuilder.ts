@@ -63,6 +63,7 @@ export interface RoutineSafetyIntake {
   knownAllergyOrReaction: SafetyAnswer;
   currentStrongActives: SafetyAnswer;
   avoidFragrance: boolean;
+  totalBudget?: BudgetPreference;
   budgetPreference: BudgetPreference;
   /** Maximum number of unique named products across AM, PM, and weekly care. */
   routineProductCount: RoutineProductCount;
@@ -162,6 +163,7 @@ export type NoProductReason =
   | 'no_products_in_slot'
   | 'no_goal_match'
   | 'safety_excluded'
+  | 'total_budget'
   | 'over_budget'
   | 'routine_size_limit'
   | 'scheduled_elsewhere'
@@ -262,6 +264,7 @@ export const noProductReasonCopy: Record<NoProductReason, string> = {
   no_products_in_slot: 'The product list has no product for this step yet.',
   no_goal_match: 'No listed product for this step matches the appearance goals in this check-in.',
   safety_excluded: 'Listed products for this step were excluded by your safety answers.',
+  total_budget: 'No additional matched product fits the remaining total budget at a verified USD price.',
   over_budget: 'Matching products for this step are above your per-product budget.',
   routine_size_limit: 'A matching product was left out to honor the routine size you chose.',
   scheduled_elsewhere: 'Your selected product for this category is scheduled at another time of day.',
@@ -279,6 +282,7 @@ export function interestReasonCopy(interest: ProductType, reason: NoProductReaso
       return `The product list has no ${plural} yet.`;
     case 'support_paused': return `Listed ${plural} are paused for this routine because of a safety answer.`;
     case 'safety_excluded': return `Listed ${plural} were excluded by your safety answers.`;
+    case 'total_budget': return noProductReasonCopy.total_budget;
     case 'over_budget': return `Listed ${plural} that fit you are above your per-product budget.`;
     case 'no_goal_match': return `No listed ${plural} match the appearance goals in this check-in.`;
     case 'duplicate_active': return `Listed ${plural} that fit you share a key active with a product already in this routine.`;
@@ -493,6 +497,7 @@ export interface RoutineBuildOptions {
    * role (safety and budget still apply); products marked not for me are
    * never offered. Neither relaxes a safety rule.
    */
+  ownedIds?: readonly string[];
   decisions?: ProductDecisions;
   /** Held-back rows, so a step with no product can say "held back for review" instead of "none yet". */
   heldBack?: readonly HeldBackSummary[];
@@ -509,12 +514,28 @@ export function allowedSlotsFor(intake: RoutineSafetyIntake): Set<RoutineSlot> {
     : ['cleanse', 'support', 'hydrate', 'protect', 'weekly']);
 }
 
+function fitsTotalBudget(product: ProductCandidate, chosen: readonly ProductCandidate[], cap: number | null, owned: readonly string[]): boolean {
+  if (cap === null) return true;
+  const unique = new Map([...chosen, product].map(item => [item.id, item]));
+  let total = 0;
+  for (const item of unique.values()) {
+    if (owned.includes(item.id)) continue;
+    if (item.currencyCode !== 'USD' || item.listPriceCents === null) return false;
+    total += item.listPriceCents;
+  }
+  return total <= cap;
+}
+
 export function buildSyntheticRoutine(
   analysis: SkinAnalysis,
   intake: RoutineSafetyIntake,
-  catalog: readonly ProductCandidate[],
+  listed: readonly ProductCandidate[],
   options: RoutineBuildOptions = {},
 ): BuiltRoutine {
+  const catalog = listed.filter(product => !product.catalogState || product.catalogState === 'catalog_approved');
+  const owned = options.ownedIds ?? [];
+  const cap = budgetMaximumCents[intake.totalBudget ?? 'no_limit'];
+  const affordable = (product: ProductCandidate, chosen: readonly ProductCandidate[]) => fitsTotalBudget(product, chosen, cap, owned);
   const mode = routineModeFor(intake);
   const namedSamplesHidden = namedProductsHiddenFor(intake);
   const holdTargetedSupport =
@@ -536,7 +557,7 @@ export function buildSyntheticRoutine(
   const selectable = ranked.filter(({ product }) => allowedSlots.has(product.routineSlot));
   const selection = namedSamplesHidden
     ? { selected: [], skippedForActive: [], pinnedUnavailable: [] }
-    : selectRoutineProducts(selectable, productCount, interests, decisions.inProtocol);
+    : selectRoutineProducts(selectable, productCount, interests, decisions.inProtocol, affordable, owned);
   const { selected, skippedForActive } = selection;
   const pinnedUnavailable = selection.pinnedUnavailable.flatMap((id) => {
     const product = catalog.find((candidate) => candidate.id === id);
@@ -609,6 +630,7 @@ export function buildSyntheticRoutine(
       ? 'hidden_for_review'
       : selectedInOtherPeriod
         ? 'scheduled_elsewhere'
+        : matchingAvailable && ranked.filter(({product}) => product.routineSlot === slot).every(({product}) => !affordable(product, selected.map(item => item.entry.product))) ? 'total_budget'
         : matchingAvailable
           ? (selected.length >= productCount ? 'routine_size_limit' : 'duplicate_active')
           : explained === 'no_products_in_slot' && heldBackSlots.has(slot)
@@ -656,7 +678,7 @@ export function buildSyntheticRoutine(
     const fresh = candidates.filter((entry) => !pickedIds.has(entry.product.id));
     const pool = fresh.length ? fresh : candidates;
     const best = pool.find((entry) => (
-      inRoutineIds.has(entry.product.id) || pickedIds.has(entry.product.id) || !redundantWith(entry.product, chosenProducts).length
+      affordable(entry.product, chosenProducts) && (inRoutineIds.has(entry.product.id) || pickedIds.has(entry.product.id) || !redundantWith(entry.product, chosenProducts).length)
     ));
     if (best) {
       pickedIds.add(best.product.id);
@@ -672,6 +694,7 @@ export function buildSyntheticRoutine(
     const explained = explainMissingInterest(interest, catalog, allowedSlots, profile, requestedTags);
     const reason: NoProductReason = namedSamplesHidden
       ? 'hidden_for_review'
+      : pool.length && pool.every(entry => !affordable(entry.product, chosenProducts)) ? 'total_budget'
       : pool.length
         ? 'duplicate_active'
         : explained === 'no_products_of_type' && heldBackTypes.has(interest)
@@ -832,6 +855,8 @@ function selectRoutineProducts(
   count: RoutineProductCount,
   interests: readonly ProductType[] = [],
   pinnedIds: readonly string[] = [],
+  affordable: (product: ProductCandidate, chosen: readonly ProductCandidate[]) => boolean = () => true,
+  owned: readonly string[] = [],
 ): RoutineSelection {
   const selected: SelectedProduct[] = [];
   const used = new Set<string>();
@@ -850,22 +875,23 @@ function selectRoutineProducts(
   for (const id of pinnedIds) {
     if (used.has(id)) continue;
     const candidate = ranked.find(({ product }) => product.id === id);
-    if (!candidate) { pinnedUnavailable.push(id); continue; }
+    if (!candidate || !affordable(candidate.product, chosen())) { pinnedUnavailable.push(id); continue; }
     take(candidate, roleForProduct(candidate.product));
   }
   const acceptable = (candidate: RankedProduct): boolean => {
-    if (used.has(candidate.product.id)) return false;
+    if (used.has(candidate.product.id) || !affordable(candidate.product, chosen())) return false;
     const shared = redundantWith(candidate.product, chosen());
     if (shared.length) { skippedForActive.push(...shared); return false; }
     return true;
   };
+  const byOwnership = (entries: RankedProduct[]) => entries.sort((a, b) => Number(owned.includes(b.product.id)) - Number(owned.includes(a.product.id)));
   const tryRole = (role: SelectionRole) => {
     if (filledRoles.has(role)) return;
     // A targeted pick may already fill a later specialty role. Do not spend a
     // second routine slot on the same type of treatment just to fill the plan.
     if ((role === 'peptide' || role === 'exosome')
       && selected.some(({ entry }) => matchesRole(entry.product, role))) return;
-    const candidate = preferInterests(roleCandidates(ranked, role), interests).find(acceptable);
+    const candidate = byOwnership([...preferInterests(roleCandidates(ranked, role), interests)]).find(acceptable);
     if (!candidate) return;
     take(candidate, role);
   };
@@ -874,7 +900,7 @@ function selectRoutineProducts(
   const fallbackRoles: readonly SelectionRole[] = ['hydrate', 'cleanse', 'peptide', 'exosome', 'toner', 'weekly', 'targeted', 'protect'];
   for (const role of fallbackRoles) {
     if (selected.length >= count) break;
-    for (const candidate of preferInterests(roleCandidates(ranked, role), interests)) {
+    for (const candidate of byOwnership([...preferInterests(roleCandidates(ranked, role), interests)])) {
       if (selected.length >= count) break;
       if (!acceptable(candidate)) continue;
       take(candidate, role);
@@ -935,7 +961,7 @@ export function alternativeProductsFor(
   catalog: readonly ProductCandidate[],
   routine: Pick<BuiltRoutine, 'am' | 'pm'>,
   target: AlternativeTarget,
-  options: { decisions?: ProductDecisions; replacingProductId?: string | null; limit?: number } = {},
+  options: { ownedIds?: readonly string[]; decisions?: ProductDecisions; replacingProductId?: string | null; limit?: number } = {},
 ): AlternativeProduct[] {
   if (namedProductsHiddenFor(intake)) return [];
   const decisions = options.decisions ?? emptyProductDecisions;
@@ -953,7 +979,9 @@ export function alternativeProductsFor(
   const ranked = rankEligibleProducts(catalog, profile, requestedTags, maxPriceCents, priceTieBreaker, 'USD', { requireGoalMatch: false });
   return ranked
     .filter(({ product }) => (
-      allowedSlots.has(product.routineSlot)
+      (!product.catalogState || product.catalogState === 'catalog_approved')
+      && fitsTotalBudget(product, compareAgainst, budgetMaximumCents[intake.totalBudget ?? 'no_limit'], options.ownedIds ?? [])
+      && allowedSlots.has(product.routineSlot)
       && !notForMe.has(product.id)
       && product.id !== options.replacingProductId
       && (target.kind === 'role' ? matchesRole(product, target.role) : Boolean(product.productTypes?.includes(target.interest)))
