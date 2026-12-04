@@ -270,7 +270,7 @@ export const noProductReasonCopy: Record<NoProductReason, string> = {
   scheduled_elsewhere: 'Your selected product for this category is scheduled at another time of day.',
   no_products_of_type: 'The product list has no product of this type yet.',
   duplicate_active: 'Matching products for this step share a key active with a product already in this routine, so they were left out to avoid doubling up.',
-  held_back_for_review: 'Listed products for this step are held back until their review is complete. See the held-back list for each reviewer’s reason.',
+  held_back_for_review: 'Listed products for this step are held back until their review is complete.',
 };
 
 /** Explains a missing interest pick in words that name the type. */
@@ -286,7 +286,7 @@ export function interestReasonCopy(interest: ProductType, reason: NoProductReaso
     case 'over_budget': return `Listed ${plural} that fit you are above your per-product budget.`;
     case 'no_goal_match': return `No listed ${plural} match the appearance goals in this check-in.`;
     case 'duplicate_active': return `Listed ${plural} that fit you share a key active with a product already in this routine.`;
-    case 'held_back_for_review': return `Listed ${plural} are held back until their review is complete. See the held-back list for each reviewer’s reason.`;
+    case 'held_back_for_review': return `Listed ${plural} are held back until their review is complete.`;
     case 'hidden_for_review': return noProductReasonCopy.hidden_for_review;
     case 'routine_size_limit': return noProductReasonCopy.routine_size_limit;
     case 'scheduled_elsewhere': return noProductReasonCopy.scheduled_elsewhere;
@@ -533,6 +533,7 @@ export function buildSyntheticRoutine(
   options: RoutineBuildOptions = {},
 ): BuiltRoutine {
   const catalog = listed.filter(product => !product.catalogState || product.catalogState === 'catalog_approved');
+  const previews = listed.filter(product => product.catalogState === 'research_only');
   const owned = options.ownedIds ?? [];
   const cap = budgetMaximumCents[intake.totalBudget ?? 'no_limit'];
   const affordable = (product: ProductCandidate, chosen: readonly ProductCandidate[]) => fitsTotalBudget(product, chosen, cap, owned);
@@ -633,7 +634,7 @@ export function buildSyntheticRoutine(
         : matchingAvailable && ranked.filter(({product}) => product.routineSlot === slot).every(({product}) => !affordable(product, selected.map(item => item.entry.product))) ? 'total_budget'
         : matchingAvailable
           ? (selected.length >= productCount ? 'routine_size_limit' : 'duplicate_active')
-          : explained === 'no_products_in_slot' && heldBackSlots.has(slot)
+          : explained === 'no_products_in_slot' && (heldBackSlots.has(slot) || previews.some(product => product.routineSlot === slot))
             ? 'held_back_for_review'
             : explained;
     return [makeStep(slot, period, null, [], null, reason)];
@@ -697,7 +698,7 @@ export function buildSyntheticRoutine(
       : pool.length && pool.every(entry => !affordable(entry.product, chosenProducts)) ? 'total_budget'
       : pool.length
         ? 'duplicate_active'
-        : explained === 'no_products_of_type' && heldBackTypes.has(interest)
+        : explained === 'no_products_of_type' && (heldBackTypes.has(interest) || previews.some(product => product.productTypes?.includes(interest)))
           ? 'held_back_for_review'
           : explained;
     return { interest, product: null, matchedTags: [], inRoutine: false, noProductReason: reason };

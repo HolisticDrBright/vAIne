@@ -289,7 +289,9 @@ export default function RoutineScreen() {
   const { analysis } = useAnalysisSession();
   const { routineProfile, loading } = useRoutineProfile();
   const { profile, updateProfile } = useLocalProfile();
-  const catalog = useMemo(() => getRoutineCatalog(), []);
+  const listedCatalog = useMemo(() => getRoutineCatalog(), []);
+  const liveWithoutCatalog = analysis.record?.mode === 'live' && listedCatalog.source === 'synthetic_samples';
+  const catalog = liveWithoutCatalog ? { ...listedCatalog, products: [] } : listedCatalog;
   const heldBack = useMemo(() => summarizeHeldBack(catalog.blocked), [catalog.blocked]);
   const ownedIds = (profile.shelf ?? []).flatMap(item => item.productId ? [item.productId] : []);
   const decisions = productDecisionsOf(profile);
@@ -353,6 +355,10 @@ export default function RoutineScreen() {
   });
   const techniqueAnswered = techniqueQuestionsAnswered(routineProfile);
   const session = routine.technique.session;
+  const totalCap = budgetMaximumCents[routineProfile.totalBudget ?? 'no_limit'];
+  const purchases = new Map([...routine.am, ...routine.pm, ...routine.interestPicks]
+    .flatMap(step => step.product && !ownedIds.includes(step.product.id) ? [[step.product.id, step.product] as const] : []));
+  const spend = [...purchases.values()].reduce((sum, product) => sum + (product.listPriceCents ?? 0), 0);
   const steps = routine[period];
   const modeCopy = modeDescriptions[routine.mode];
   const fictional = catalog.source === 'synthetic_samples';
@@ -480,10 +486,11 @@ export default function RoutineScreen() {
         </View>
       </View>
 
+      {totalCap !== null ? <InfoCard title="Estimated new spending" body={`${(spend / 100).toFixed(2)} of your ${totalCap / 100} total budget. Each new product counts once, including shopping picks. Excludes tax and delivery.`} /> : null}
       <InfoCard
         title="Your price preference"
         body={routineProfile.budgetPreference === 'no_limit'
-          ? 'No price limit. Safety, appearance-goal fit, and ingredient evidence rank first; higher price breaks only an otherwise equal tie.'
+          ? 'No per-product price limit. Safety, appearance-goal fit, and ingredient evidence rank first; higher price breaks only an otherwise equal tie.'
           : `${budgetPreferenceLabels[routineProfile.budgetPreference]}. Safety, appearance-goal fit, and ingredient evidence rank before price; equally ranked options favor the lower list price.`}
         tone="gold"
       />
