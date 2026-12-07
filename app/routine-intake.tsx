@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { InfoCard, LegalNote, PrimaryButton, Screen } from '@/components/AppChrome';
 import { MAX_SUGGESTED_TYPES, PRODUCT_TYPE_OPTIONS, type ProductInterestMode, type ProductType } from '@/domain/recommendations/productTypes';
 import { ACTIVE_FAMILY_OPTIONS, parseIngredientList, type BudgetPreference, type FacialSkinRightNow, type RoutineProductCount, type SafetyAnswer } from '@/domain/recommendations/routineBuilder';
@@ -102,6 +102,7 @@ export default function RoutineIntakeScreen() {
 }
 
 function RoutineIntakeForm() {
+  const { period } = useLocalSearchParams<{ period?: string }>();
   const { analysis } = useAnalysisSession();
   const { routineProfile, saveRoutineProfile } = useRoutineProfile();
   const [sensitivity, setSensitivity] = useState<'standard' | 'sensitive' | null>(() => routineProfile?.sensitivityPreference ?? null);
@@ -114,6 +115,7 @@ function RoutineIntakeForm() {
   const [fragrancePreference, setFragrancePreference] = useState<'avoid' | 'no_preference' | null>(() => (
     routineProfile ? (routineProfile.avoidFragrance ? 'avoid' : 'no_preference') : null
   ));
+  const [totalBudget, setTotalBudget] = useState<BudgetPreference>(routineProfile?.totalBudget ?? 'no_limit');
   const [budgetPreference, setBudgetPreference] = useState<BudgetPreference | null>(() => routineProfile?.budgetPreference ?? null);
   const [routineProductCount, setRoutineProductCount] = useState<RoutineProductCount | null>(() => routineProfile?.routineProductCount ?? 4);
   const [productInterests, setProductInterests] = useState<readonly ProductType[]>(() => routineProfile?.productInterests ?? []);
@@ -181,6 +183,7 @@ function RoutineIntakeForm() {
       currentStrongActives,
       avoidFragrance: fragrancePreference === 'avoid',
       budgetPreference,
+      totalBudget,
       routineProductCount,
       avoidIngredients: knownAllergyOrReaction === 'yes' ? parseIngredientList(avoidIngredientsText) : [],
       currentActiveFamilies: currentStrongActives === 'yes' ? activeFamilies : [],
@@ -197,7 +200,7 @@ function RoutineIntakeForm() {
       facialSkinRightNow,
       toolsOwned,
     });
-    router.replace('/routine');
+    router.replace({ pathname: '/routine', params: period === 'pm' ? { period } : {} });
   };
 
   if (analysis.status !== 'ready' || !analysis.result) {
@@ -272,6 +275,7 @@ function RoutineIntakeForm() {
         options={budgetOptions}
         onSelect={setBudgetPreference}
       />
+      <ChoiceQuestion title="Total budget for new products" body="Counts each new product once across the plan and shopping picks. Products already on your shelf cost zero toward this limit." value={totalBudget} options={budgetOptions} onSelect={setTotalBudget} />
 
       <ChoiceQuestion
         title="How many products will you realistically use?"

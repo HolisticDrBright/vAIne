@@ -10,7 +10,7 @@ export default function HowWePickScreen() {
     <Screen title="How we pick" back>
       <Text style={styles.eyebrow}>THE RULES, IN ORDER</Text>
       <Text style={styles.title}>How products and techniques are chosen</Text>
-      <Text style={styles.subtitle}>Every rule below is enforced in the app’s code and tested. This page only puts it in words. Nothing on it changes a decision.</Text>
+      <Text style={styles.subtitle}>vAIne is free to use at launch. If you buy through an affiliate link, we may earn a commission. Purchases are optional, and commissions never influence which products we recommend.</Text>
 
       <View style={styles.list}>
         {HOW_WE_PICK_STEPS.map((step) => (

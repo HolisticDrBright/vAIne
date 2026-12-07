@@ -42,9 +42,9 @@ export default function ScanSelectionScreen() {
     <Screen title="Skin Longevity">
       <View style={styles.intro}>
         <Text style={styles.eyebrow}>{remembered ? 'WELCOME BACK' : 'YOUR DAILY SKIN RITUAL'}</Text>
-        <Text style={styles.title}>{remembered ? 'Pick up where you left off.' : 'Understand your skin, nourish your future.'}</Text>
+        <Text style={styles.title}>{remembered ? 'Pick up where you left off.' : 'What should I use today?'}</Text>
         <Text style={styles.subtitle}>{remembered
-          ? 'Your last check-in and routine answers are remembered on this device only.'
+          ? 'Your saved check-in and routine are ready to revisit.'
           : 'A calm, guided space for visible skin check-ins and consistent care.'}</Text>
       </View>
 
@@ -98,6 +98,10 @@ export default function ScanSelectionScreen() {
           <View style={styles.arrowCircle}><Text style={styles.arrow}>→</Text></View>
         </Pressable>
       </View>
+
+      {analysisRoute === 'demo' && demoReason !== 'checking' && !canOpenResults ? <ShortcutButton label="Explore a sample without photos" onPress={() => router.push('/sample')} /> : null}
+      <ShortcutButton label="My shelf" onPress={() => router.push('/shelf')} />
+      <ShortcutButton label="Weekly timeline" onPress={() => router.push('/timeline')} />
 
       {!remembered ? (
         <Pressable accessibilityRole="button" style={styles.privacyLink} onPress={() => router.push('/products')}>

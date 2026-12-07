@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { InfoCard, LegalNote, PrimaryButton, Screen, SecondaryButton } from '@/components/AppChrome';
 import { ProductPurchaseLink } from '@/components/ProductPurchaseLink';
 import { ProductProtocolDetails } from '@/components/ProductProtocolDetails';
 import { AdvancedProductEvidenceDetails } from '@/components/AdvancedProductEvidenceDetails';
 import { catalogSourceLabels, getRoutineCatalog } from '@/data/routineCatalog';
-import { betaCatalogTestingEnabled } from '@/data/betaCatalogTesting';
 import { assessProductEvidence, ingredientEvidenceGradeLabels } from '@/domain/recommendations/evidenceRanking';
 import {
   alternativeProductsFor,
@@ -283,14 +282,18 @@ function InterestPickCard({ pick, fictional, choice }: { pick: InterestPick; fic
 }
 
 export default function RoutineScreen() {
-  const [period, setPeriod] = useState<RoutinePeriod>('am');
+  const params = useLocalSearchParams<{ period?: string }>();
+  const [period, setPeriod] = useState<RoutinePeriod>(params.period === 'pm' ? 'pm' : 'am');
   /** Which step or pick currently shows its alternatives (step id or `pick:<type>`). */
   const [exploring, setExploring] = useState<string | null>(null);
   const { analysis } = useAnalysisSession();
   const { routineProfile, loading } = useRoutineProfile();
   const { profile, updateProfile } = useLocalProfile();
-  const catalog = useMemo(() => getRoutineCatalog(), []);
+  const listedCatalog = useMemo(() => getRoutineCatalog(), []);
+  const liveWithoutCatalog = analysis.record?.mode === 'live' && listedCatalog.source === 'synthetic_samples';
+  const catalog = liveWithoutCatalog ? { ...listedCatalog, products: [] } : listedCatalog;
   const heldBack = useMemo(() => summarizeHeldBack(catalog.blocked), [catalog.blocked]);
+  const ownedIds = (profile.shelf ?? []).flatMap(item => item.productId ? [item.productId] : []);
   const decisions = productDecisionsOf(profile);
   const decide: Decide = (productId, decision) => {
     void updateProfile((current, nowIso) => withProductDecision(current, productId, decision, nowIso));
@@ -334,14 +337,14 @@ export default function RoutineScreen() {
     );
   }
 
-  const routine = buildSyntheticRoutine(analysis.result, routineProfile, catalog.products, { techniques: techniqueLibrary, dateKey: todayKey, decisions, heldBack });
+  const routine = buildSyntheticRoutine(analysis.result, routineProfile, catalog.products, { techniques: techniqueLibrary, dateKey: todayKey, decisions, heldBack, ownedIds });
   const result = analysis.result;
   const intake = routineProfile;
   const choiceFor = (key: string, target: AlternativeTarget, replacingId: string | null, exploreLabel: string): ChoiceProps => ({
     decisions,
     onDecide: decide,
     onUseInstead: useInstead,
-    alternatives: alternativeProductsFor(result, intake, catalog.products, routine, target, { decisions, replacingProductId: replacingId }),
+    alternatives: alternativeProductsFor(result, intake, catalog.products, routine, target, { decisions, ownedIds, replacingProductId: replacingId }),
     exploring: exploring === key,
     onExplore: () => setExploring((current) => (current === key ? null : key)),
     exploreLabel,
@@ -352,6 +355,10 @@ export default function RoutineScreen() {
   });
   const techniqueAnswered = techniqueQuestionsAnswered(routineProfile);
   const session = routine.technique.session;
+  const totalCap = budgetMaximumCents[routineProfile.totalBudget ?? 'no_limit'];
+  const purchases = new Map([...routine.am, ...routine.pm, ...routine.interestPicks]
+    .flatMap(step => step.product && !ownedIds.includes(step.product.id) ? [[step.product.id, step.product] as const] : []));
+  const spend = [...purchases.values()].reduce((sum, product) => sum + (product.listPriceCents ?? 0), 0);
   const steps = routine[period];
   const modeCopy = modeDescriptions[routine.mode];
   const fictional = catalog.source === 'synthetic_samples';
@@ -455,6 +462,8 @@ export default function RoutineScreen() {
         </Pressable>
       </View>
 
+      <SecondaryButton label="Manage my shelf" onPress={() => router.push('/shelf')} />
+      <SecondaryButton label="Weekly timeline" onPress={() => router.push('/timeline')} />
       <Pressable accessibilityRole="button" onPress={() => router.push('/products')} style={({ pressed }) => [styles.catalogCard, pressed && styles.pressed]}>
         <View style={styles.catalogHeading}>
           <Text style={styles.catalogEyebrow}>{catalogSourceLabels[catalog.source].toUpperCase()}</Text>
@@ -477,10 +486,11 @@ export default function RoutineScreen() {
         </View>
       </View>
 
+      {totalCap !== null ? <InfoCard title="Estimated new spending" body={`${(spend / 100).toFixed(2)} of your ${totalCap / 100} total budget. Each new product counts once, including shopping picks. Excludes tax and delivery.`} /> : null}
       <InfoCard
         title="Your price preference"
         body={routineProfile.budgetPreference === 'no_limit'
-          ? 'No price limit. Safety, appearance-goal fit, and ingredient evidence rank first; higher price breaks only an otherwise equal tie.'
+          ? 'No per-product price limit. Safety, appearance-goal fit, and ingredient evidence rank first; higher price breaks only an otherwise equal tie.'
           : `${budgetPreferenceLabels[routineProfile.budgetPreference]}. Safety, appearance-goal fit, and ingredient evidence rank before price; equally ranked options favor the lower list price.`}
         tone="gold"
       />
@@ -551,13 +561,7 @@ export default function RoutineScreen() {
       {fictional ? (
         <InfoCard title="Prototype catalog" body="Every named item and displayed price is fictional. Real products, current prices, and links appear only once a reviewed product list is loaded." />
       ) : (
-        <InfoCard title="Reviewed product list" body={routine.pricesUnverified
-          ? betaCatalogTestingEnabled
-            ? 'This TestFlight beta uses research-preview products from your list. Prices that have not been verified are omitted, and commercial links never influence matching.'
-            : 'Products come from your reviewed list. Prices that have not been verified are omitted, and commercial links never influence matching.'
-          : betaCatalogTestingEnabled
-            ? 'This TestFlight beta uses research-preview products from your list. Prices are approximate and can change; safety answers and appearance-goal fit are applied before price, and commercial links never influence matching.'
-            : 'Products come from your reviewed list. Prices are approximate and can change; safety answers and appearance-goal fit are applied before price, and commercial links never influence matching.'} tone="green" />
+        <InfoCard title="Reviewed product list" body="Only approved products can enter your plan. Research previews remain available to browse. Prices are estimates." tone="green" />
       )}
       <PrimaryButton label="See progress" onPress={() => router.push('/compare')} />
       <SecondaryButton label="Change routine preferences" onPress={() => router.push('/routine-intake')} />

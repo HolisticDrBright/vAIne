@@ -16,7 +16,7 @@ export default function PrivacyScreen() {
   const { routineProfile } = useRoutineProfile();
   const { profile, forgetProfile } = useLocalProfile();
   const { baseline, clearBaseline } = useProgressBaseline();
-  const hasLocalData = Boolean(session.captures.length || baseline || analysis.result || routineProfile || profile.lastCheckIn || profile.consentDefaults || profile.reminder || profile.planLog || profile.productDecisions);
+  const hasLocalData = Boolean(session.captures.length || baseline || analysis.result || routineProfile || profile.lastCheckIn || profile.consentDefaults || profile.reminder || profile.planLog || profile.productDecisions || profile.shelf?.length || profile.timeline?.length);
   const controls = [
     ['Analysis consent', session.consent?.analysis ? 'ON' : 'OFF', 'Required before starting a local capture session.'],
     ['Temporary device storage', session.consent?.temporaryDeviceStorage ? 'ON' : 'OFF', `${session.captures.length} temporary photo${session.captures.length === 1 ? '' : 's'} currently referenced by this session.`],
@@ -26,6 +26,7 @@ export default function PrivacyScreen() {
     ['Last check-in', profile.lastCheckIn ? 'SAVED' : 'OFF', profile.lastCheckIn ? 'The last validated, photo-free result (scores and observations only) is saved on this device.' : 'No check-in result is saved on this device.'],
     ['Daily reminder', profile.reminder?.enabled ? 'ON' : 'OFF', profile.reminder?.enabled ? `A local notification at ${formatReminderTime(profile.reminder.hour, profile.reminder.minute)} with fixed wording that never mentions your skin. No push token or server is involved.` : 'No reminder is scheduled on this device.'],
     ['Plan days', profile.planLog?.completedDays.length ? 'SAVED' : 'OFF', profile.planLog?.completedDays.length ? `${profile.planLog.completedDays.length} calendar date${profile.planLog.completedDays.length === 1 ? '' : 's'} on which you marked the plan done, used only for the streak count.` : 'No plan days are recorded on this device.'],
+    ['My shelf and timeline', profile.shelf?.length || profile.timeline?.length ? 'SAVED' : 'OFF', 'Shelf names, categories, routine changes, and optional weekly reflections stay on this device. Delete local data below to erase them.'],
     ['Product choices', profile.productDecisions ? 'SAVED' : 'OFF', profile.productDecisions ? `${profile.productDecisions.inProtocol.length} product${profile.productDecisions.inProtocol.length === 1 ? '' : 's'} in your protocol and ${profile.productDecisions.notForMe.length} set aside, stored as product ids only and used solely to order your routine.` : 'No product choices are saved on this device.'],
   ] as const;
 
@@ -41,7 +42,7 @@ export default function PrivacyScreen() {
   return (
     <Screen title="Privacy controls" back>
       <Text style={styles.title}>Your image is personal.</Text>
-      <Text style={styles.subtitle}>This beta keeps check-in photos in temporary app cache. A progress baseline is copied into longer-term app storage only after optional consent and a second confirmation. On-device face detection may run to align facial-zone views: it does not identify you, its geometry stays in memory only, and it is deleted with the check-in. Routine answers and the last photo-free result are remembered on this device and deleted below. When you are signed in, a check-in sends its photos once to the analysis service, which holds them in memory only for that request; the photo-free result is kept in your account and removed with account deletion. The beta has no analytics, advertising, or research pipeline.</Text>
+      <Text style={styles.subtitle}>This beta keeps check-in photos in temporary app cache. A progress baseline is copied into longer-term app storage only after optional consent and a second confirmation. On-device face detection may run to align facial-zone views: it does not identify you, its geometry stays in memory only, and it is deleted with the check-in. Routine answers and the last photo-free result are remembered on this device and deleted below. When live analysis is enabled and you consent, the app sends photos to the analysis service and its vision provider. The vAIne service handles the photos in memory for that request; the photo-free result is kept in your account and removed with account deletion. The beta has no analytics, advertising, or research pipeline.</Text>
       <View style={styles.list}>
         {controls.map(([title, status, body]) => (
           <View key={title} style={styles.row}>
