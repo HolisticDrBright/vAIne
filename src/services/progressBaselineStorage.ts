@@ -10,17 +10,38 @@ import {
 const DIRECTORY_NAME = 'vaine-progress-baseline';
 const MANIFEST_NAME = 'baseline.json';
 
-function baselineDirectory(): Directory {
-  return new Directory(Paths.document, DIRECTORY_NAME);
+function baselineDirectory(owner: string): Directory {
+  if (!/^[a-zA-Z0-9_-]+$/.test(owner)) throw new Error('Invalid baseline owner');
+  return new Directory(Paths.document, DIRECTORY_NAME + '-' + owner);
+}
+let pending = Promise.resolve();
+function serialized<T>(work: () => Promise<T>): Promise<T> {
+  const next = pending.then(work);
+  pending = next.then(() => undefined, () => undefined);
+  return next;
 }
 
 function assertNativeStorage(): void {
   if (Platform.OS === 'web') throw new Error('Local progress baselines are available in the iOS and Android app only.');
 }
 
-export async function loadProgressBaseline(): Promise<ProgressBaseline | null> {
+export function loadProgressBaseline(owner = 'guest') {
+  return serialized(() => latest(owner));
+}
+async function latest(owner: string): Promise<ProgressBaseline | null> {
   assertNativeStorage();
-  const directory = baselineDirectory();
+  const root = baselineDirectory(owner);
+  if (!root.exists) return null;
+  const generations = root.list().filter((item): item is Directory => item instanceof Directory);
+  for (const dir of generations.sort((a,b) => b.name.localeCompare(a.name))) {
+    const value = await readGeneration(dir);
+    if (value) return value;
+  }
+  return null;
+}
+async function readGeneration(directory: Directory): Promise<ProgressBaseline | null> {
+  assertNativeStorage();
+
   const manifest = new File(directory, MANIFEST_NAME);
   if (!directory.exists || !manifest.exists) return null;
 
@@ -35,13 +56,16 @@ export async function loadProgressBaseline(): Promise<ProgressBaseline | null> {
   }
 }
 
-export async function saveProgressBaseline(sourceSessionId: string, captures: readonly LocalCapture[]): Promise<ProgressBaseline> {
+export function saveProgressBaseline(sourceSessionId: string, captures: readonly LocalCapture[], owner = 'guest') {
+  return serialized(async () => {
   assertNativeStorage();
   if (!sourceSessionId || captures.length !== 3) throw new Error('A complete three-photo check-in is required.');
   if (new Set(captures.map((capture) => capture.angle)).size !== 3) throw new Error('Front, left, and right photos are required.');
 
-  const directory = baselineDirectory();
-  if (directory.exists) directory.delete();
+  const root = baselineDirectory(owner);
+  const previous = root.exists ? root.list() : [];
+  const stamp = Math.max(Date.now(), ...previous.map(item => Number(item.name) + 1).filter(Number.isSafeInteger));
+  const directory = new Directory(root, String(stamp));
   directory.create({ idempotent: true, intermediates: true });
 
   try {
@@ -71,15 +95,24 @@ export async function saveProgressBaseline(sourceSessionId: string, captures: re
     const manifest = new File(directory, MANIFEST_NAME);
     manifest.create({ overwrite: true, intermediates: true });
     manifest.write(JSON.stringify(baseline));
+    if (!await readGeneration(directory)) throw new Error('Could not verify saved photos.');
+    for (const old of previous) {
+      try { if (old.exists) old.delete(); }
+      catch { console.warn('Previous baseline cleanup requires retry'); }
+    }
     return baseline;
   } catch (error) {
     if (directory.exists) directory.delete();
     throw error;
   }
+  });
 }
 
-export async function deleteProgressBaseline(): Promise<void> {
+export async function deleteProgressBaseline(owner = 'guest'): Promise<void> {
+  return serialized(async () => {
   if (Platform.OS === 'web') return;
-  const directory = baselineDirectory();
+  const directory = baselineDirectory(owner);
   if (directory.exists) directory.delete();
+  if (directory.exists) throw new Error('Could not remove progress photos.');
+  });
 }
