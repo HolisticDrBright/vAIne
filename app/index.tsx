@@ -42,10 +42,10 @@ export default function ScanSelectionScreen() {
     <Screen title="Skin Longevity">
       <View style={styles.intro}>
         <Text style={styles.eyebrow}>{remembered ? 'WELCOME BACK' : 'YOUR DAILY SKIN RITUAL'}</Text>
-        <Text style={styles.title}>{remembered ? 'Pick up where you left off.' : 'Understand your skin, nourish your future.'}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{remembered ? 'Pick up where you left off.' : 'Start your first skin check-in.'}</Text>
         <Text style={styles.subtitle}>{remembered
           ? 'Your last check-in and routine answers are remembered on this device only.'
-          : 'A calm, guided space for visible skin check-ins and consistent care.'}</Text>
+          : 'Review consent before a live check-in. Sample results are fictional.'}</Text>
       </View>
 
       {remembered ? (
@@ -87,12 +87,12 @@ export default function ScanSelectionScreen() {
           style={({ pressed }) => [styles.startCard, pressed && styles.pressed]}
           onPress={() => router.push(demoReason === 'signed_out' ? '/account' : '/consent')}
         >
-          <View>
-            <Text style={styles.startTitle}>Skin</Text>
+          <View style={{ flex: 1, marginRight: 8 }}>
+            <Text style={styles.startTitle}>{demoReason === 'signed_out' ? 'Sign in' : analysisRoute === 'live' ? 'Review consent' : 'Explore a sample'}</Text>
             <Text style={styles.startSubtitle}>{demoReason === 'signed_out'
-              ? 'Sign in for live analysis'
+              ? 'For a live check-in'
               : analysisRoute === 'live'
-                ? 'Start live analysis'
+                ? 'Before using your camera'
                 : remembered ? 'New sample check-in' : 'Try sample check-in'}</Text>
           </View>
           <View style={styles.arrowCircle}><Text style={styles.arrow}>→</Text></View>
@@ -128,19 +128,19 @@ const styles = StyleSheet.create({
   memoryBody: { color: colors.muted, fontSize: 12, lineHeight: 17 },
   memoryStreak: { color: colors.green, fontSize: 11, fontWeight: '700', marginTop: 2 },
   shortcut: { minHeight: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
-  shortcutText: { color: colors.text, fontSize: 13, fontWeight: '600' },
+  shortcutText: { flexShrink: 1, color: colors.text, fontSize: 13, fontWeight: '600' },
   shortcutArrow: { color: colors.oliveDark, fontSize: 16 },
   heroWrap: { alignItems: 'center', paddingTop: 3, marginTop: 2 },
   botanical: { position: 'absolute', right: -6, top: -5 },
   portraitRing: { width: 220, height: 220, borderRadius: 110, borderWidth: 1, borderColor: colors.gold, backgroundColor: colors.panel, padding: 7, ...shadows.card },
   portraitInner: { flex: 1, borderRadius: 103, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end', backgroundColor: colors.sageWash },
   portraitImage: { width: '100%', height: '100%', resizeMode: 'cover' },
-  startCard: { width: 190, minHeight: 62, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.gold, backgroundColor: colors.cream, marginTop: -16, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', ...shadows.card },
+  startCard: { width: '92%', maxWidth: 340, minHeight: 72, paddingVertical: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.gold, backgroundColor: colors.cream, marginTop: -16, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', ...shadows.card },
   startTitle: { color: colors.text, fontFamily: fonts.display, fontSize: 16 },
-  startSubtitle: { color: colors.muted, fontSize: 10, marginTop: 3 },
+  startSubtitle: { color: colors.text, fontSize: 13, marginTop: 3 },
   arrowCircle: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sageWash },
   arrow: { color: colors.oliveDark, fontSize: 18 },
   pressed: { opacity: 0.78, transform: [{ scale: 0.99 }] },
-  privacyLink: { minHeight: 42, justifyContent: 'center', alignItems: 'center' },
+  privacyLink: { minHeight: 48, justifyContent: 'center', alignItems: 'center' },
   privacyText: { color: colors.green, fontSize: 11, fontWeight: '600' },
 });
