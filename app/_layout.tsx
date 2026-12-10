@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { colors } from '@/theme';
-import { AuthProvider } from '@/state/AuthContext';
+import { AuthProvider, useAuth } from '@/state/AuthContext';
 import { LocalProfileProvider } from '@/state/LocalProfileContext';
 import { CaptureSessionProvider } from '@/state/CaptureSessionContext';
 import { AnalysisRuntime } from '@/state/AnalysisRuntime';
@@ -16,7 +16,16 @@ installForegroundReminderHandler();
 export default function RootLayout() {
   return (
     <AuthProvider>
-    <LocalProfileProvider>
+      <AccountJourney />
+    </AuthProvider>
+  );
+}
+
+function AccountJourney() {
+  const { auth } = useAuth();
+  if (auth.status === 'unknown' || auth.status === 'restoring') return null;
+  return (
+    <LocalProfileProvider key={auth.account?.userId ?? 'guest'}>
     <FaceDetectorProvider>
     <CaptureSessionProvider>
       <ProgressBaselineProvider>
@@ -30,6 +39,5 @@ export default function RootLayout() {
     </CaptureSessionProvider>
     </FaceDetectorProvider>
     </LocalProfileProvider>
-    </AuthProvider>
   );
 }

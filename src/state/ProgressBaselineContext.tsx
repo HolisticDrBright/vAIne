@@ -1,3 +1,4 @@
+import { useAuth } from './AuthContext';
 import {
   createContext,
   type PropsWithChildren,
@@ -24,13 +25,15 @@ interface ProgressBaselineValue {
 const ProgressBaselineContext = createContext<ProgressBaselineValue | null>(null);
 
 export function ProgressBaselineProvider({ children }: PropsWithChildren) {
+  const { auth } = useAuth();
+  const owner = auth.account ? 'account-' + auth.account.userId : 'guest';
   const [baseline, setBaseline] = useState<ProgressBaseline | null>(null);
   const [status, setStatus] = useState<ProgressBaselineStatus>('loading');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    loadProgressBaseline()
+    loadProgressBaseline(owner)
       .then((stored) => {
         if (!active) return;
         setBaseline(stored);
@@ -41,13 +44,13 @@ export function ProgressBaselineProvider({ children }: PropsWithChildren) {
         setStatus('ready');
       });
     return () => { active = false; };
-  }, []);
+  }, [owner]);
 
   const keepAsBaseline = useCallback(async (sourceSessionId: string, captures: readonly LocalCapture[]) => {
     setStatus('saving');
     setErrorMessage(null);
     try {
-      const stored = await saveProgressBaseline(sourceSessionId, captures);
+      const stored = await saveProgressBaseline(sourceSessionId, captures, owner);
       setBaseline(stored);
       setStatus('ready');
       return true;
@@ -56,14 +59,14 @@ export function ProgressBaselineProvider({ children }: PropsWithChildren) {
       setErrorMessage(error instanceof Error ? error.message : 'The local baseline could not be saved.');
       return false;
     }
-  }, []);
+  }, [owner]);
 
   const clearBaseline = useCallback(async () => {
-    await deleteProgressBaseline();
+    await deleteProgressBaseline(owner);
     setBaseline(null);
     setStatus('ready');
     setErrorMessage(null);
-  }, []);
+  }, [owner]);
 
   const value = useMemo<ProgressBaselineValue>(() => ({
     baseline,
