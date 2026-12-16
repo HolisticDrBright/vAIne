@@ -110,7 +110,7 @@ describe('imported Longevity Skincare product database', () => {
     const device = resolved.blocked.find(({ entry }) => entry.brand === 'ZIIP');
     expect(device?.reasons).toContain('out_of_scope');
     expect(resolved.products.filter(p=>p.brandName==='The Ordinary').map(p=>p.id))
-      .toEqual(['the-ordinary-niacinamide-10-pct-plus-zinc-1-pct']);
+      .toEqual(['the-ordinary-niacinamide-10-pct-plus-zinc-1-pct','the-ordinary-retinal-0-2-pct-emulsion']);
     expect(resolved.blocked.some(({entry})=>entry.brand==='The Ordinary')).toBe(true);
     // Bundles, travel sizes, body care, devices, and supplements are listed but never placed in a step.
     expect(resolved.outsideRoutine.length).toBeGreaterThan(20);
@@ -118,10 +118,10 @@ describe('imported Longevity Skincare product database', () => {
     expect(resolved.products.some((product) => product.brandName === 'vAIne Demo')).toBe(false);
   });
 
-  test('keeps owner approval scoped to the original 59 and three reviewed additions', () => {
+  test('keeps owner approval scoped to the original 59 and 20 reviewed additions', () => {
     const rows=consumerCatalogEntries.map(row=>catalogEntrySchema.parse(row));
     const approved=rows.filter(row=>row.catalogState==='catalog_approved');
-    expect(approved).toHaveLength(62);
+    expect(approved).toHaveLength(79);
     expect(approved.every(row=>!row.blocker && row.evidenceReviewStatus==='approved')).toBe(true);
     expect(rows.filter(row=>row.catalogState==='blocked')).toHaveLength(7);
     expect(rows.filter(row=>row.catalogState==='out_of_scope')).toHaveLength(4);
@@ -209,8 +209,8 @@ describe('imported Longevity Skincare product database', () => {
   test('December list prices expire independently of catalog approval',()=>{
     const live=resolveRoutineCatalog(consumerCatalogEntries,approvedPrototypeCatalog,'2026-12-15T12:00:00Z');
     const approved=live.products.filter(p=>p.catalogState==='catalog_approved');
-    expect(approved).toHaveLength(26);
-    expect(approved.filter(p=>p.listPriceCents!==null)).toHaveLength(25);
+    expect(approved).toHaveLength(43);
+    expect(approved.filter(p=>p.listPriceCents!==null)).toHaveLength(43);
     expect(approved.find(p=>p.id==='alitura-the-pearl-cleanser')?.listPriceCents).toBe(5500);
     expect(approved.every(p=>p.exclusionFlags.includes('pregnancy_exclude'))).toBe(true);
   });

@@ -47,3 +47,11 @@ On December 15, 2026 the owner authorized 59 screened rows for the general catal
 ## December 15, 2026 additions
 
 The owner approved Epicutis Lipid Serum, The Ordinary Niacinamide 10% + Zinc 1% and OneSkin OS-01 FACE SPF 30 Untinted for US routines. The matching OS-01 SHIELD untinted label is recorded in formulaReview.json. The exact original rows and ingredient evidence are pinned in ownerReviewDecember.json. Changes require fresh review. These additions have ordinary brand links only. Routine priority does not override exclusions. Related research is a topic index and does not imply eligibility.
+
+## December 15, 2026 specialty and price expansion
+
+The owner authorized US products from the named brands only after identity, ingredients, pricing and availability checks. The 17 exact records in src/data/expansionReview.json are paired with the brand ingredient listings in src/data/formulaReview.json. These records include the product page URL, USD cents and, where needed, size. No new sunscreens or affiliate destinations were enabled. Snapshot changes require renewed review. A brand page and order control establish a listed offer, not guaranteed inventory or medical clearance.
+
+Use the directory to distinguish facial candidates, other care and research records. User-selected filters remain in force. Foreign-currency products cannot be evaluated against USD limits. Keep the reasons in src/data/reviewReasons.json aligned with catalog holds as new information arrives. The directory tests check coverage. Devices, ingestible products and unsplit kits stay outside facial product matching.
+
+Run the catalog and personalization tests after a workbook refresh. Check that brand-specific labels, allowed slots, AM and PM timing, formula matching, commercial controls and budget limits still hold before distributing a build.

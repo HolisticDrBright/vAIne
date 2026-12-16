@@ -2,11 +2,35 @@ import { catalogEntrySchema, type CatalogEntry } from '../domain/catalog/catalog
 import review from './formulaReview.json';
 
 import approved from './ownerReviewDecember.json';
+import expansion from './expansionReview.json';
+
+export const expandedIds = Object.keys(expansion);
+function expandedCandidate<T extends {productId:string}>(raw:T):CatalogEntry|null {
+  if(!Object.prototype.hasOwnProperty.call(expansion,raw.productId))return null;
+  const id=raw.productId as keyof typeof expansion;
+  const {row,formula,cents,category,size,tags}=expansion[id];
+  if(JSON.stringify(row)!==JSON.stringify(raw) ||
+     JSON.stringify(review.records[id])!==JSON.stringify(formula) ||
+     formula.source!=='Brand' || !row.active || row.productKind!=='single' ||
+     !row.routineSlot || row.market!=='US' || row.currencyCode!=='USD' ||
+     row.evidenceReviewStatus!=='pending' || row.catalogState!=='research_only')return null;
+  const targeted=/retinal|retinol|exfoliant/i.test(category);
+  const result=catalogEntrySchema.safeParse({...row,category,skinConcernTags:tags,
+    keyIngredients:formula.ingredients,priceVerifiedAtIso:'2026-12-15T00:00:00.000Z',
+    approximatePriceCents:cents,lastReviewedAtIso:'2026-12-15T00:00:00.000Z',
+    availabilityStatus:'available',nonAffiliateFallbackUrl:formula.url,affiliate:null,
+    catalogState:'catalog_approved',evidenceReviewStatus:'approved',blocker:null,
+    sourceNotes:{...row.sourceNotes,verificationLevel:'US brand formula and product listing',
+      notes:['Reviewed December 15, 2026.',size?'Price for '+size+'.':'',formula.note].filter(Boolean).join(' '),
+      recommendationLogic:null,whenToUse:targeted?'Evening only. Follow the label.':null,
+      caution:targeted?'Check current directions. Review other strong actives before combining.':'Check your current label for changes.'}});
+  return result.success?result.data:null;
+}
 
 // Owner approved these three US records on December 15, 2026. Changes require review.
 export function approvedAddition<T extends {productId:string}>(raw:T):CatalogEntry|null {
   const item=queue.find(q=>q.id===raw.productId);
-  if(!item) return null;
+  if(!item) return expandedCandidate(raw);
   const pinned=approved[item.id];
   if(JSON.stringify(raw)!==JSON.stringify(pinned.row) ||
      JSON.stringify(review.records[item.id])!==JSON.stringify(pinned.formula)) return null;

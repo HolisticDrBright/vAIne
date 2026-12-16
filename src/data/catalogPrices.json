@@ -110,6 +110,31 @@
       "cents": 6900,
       "currency": "AUD",
       "url": "https://inbluem.com/collections/all"
+    },
+    "alitura-the-body-lotion": {
+      "cents": 8900,
+      "currency": "USD",
+      "url": "https://alitura.com/products/brightening-body-lotion"
+    },
+    "alitura-santal-black-hair-and-body-oil": {
+      "cents": 5900,
+      "currency": "USD",
+      "url": "https://alitura.com/products/alitura-santal-black"
+    },
+    "alitura-the-gold-serum-travel-pack": {
+      "cents": 7200,
+      "currency": "USD",
+      "url": "https://alitura.com/collections/skincare/products/the-gold-serum-travel-pack"
+    },
+    "alitura-the-night-cream-travel-pack": {
+      "cents": 6500,
+      "currency": "USD",
+      "url": "https://alitura.com/collections/travel-essentials/products/the-night-cream-travel-pack"
+    },
+    "inbluem-soul-soap-cleansing-bar-finger-lime-and-eucalyptus": {
+      "cents": 1500,
+      "currency": "AUD",
+      "url": "https://inbluem.com/products/soul-soap-au-naturel?variant=42491224031447"
     }
   }
 }

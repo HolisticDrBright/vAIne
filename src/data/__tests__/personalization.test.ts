@@ -1,7 +1,7 @@
 import {test,expect} from 'vitest';
-import {directory} from '../directory';
+import {directory,careAreas} from '../directory';
 import {consumerCatalogEntries} from '../consumerCatalog';
-import {queue,approvedAddition} from '../reviewQueue';
+import {queue,approvedAddition,expandedIds} from '../reviewQueue';
 import {syntheticSkinAnalysis as photo} from '../syntheticAnalysis';
 import {catalogEntrySchema} from '../../domain/catalog/catalogEntry';
 import {resolveRoutineCatalog} from '../../domain/catalog/catalogResolver';
@@ -84,7 +84,7 @@ test('the mist can appear as a toner but still respects fragrance exclusions',()
 test('each reviewed facial item can be prioritized without a photo tag, without lifting exclusions',()=>{
   const neutral={...photo,observationTags:[],routineGoals:[],tagConfidence:{}};
   const catalog=resolveRoutineCatalog(rows,[],now).products.filter(p=>p.catalogState==='catalog_approved');
-  expect(catalog).toHaveLength(26);
+  expect(catalog).toHaveLength(43);
   for(const item of catalog) {
     const plan=buildSyntheticRoutine(neutral,intake,catalog,{decisions:{inProtocol:[item.id],notForMe:[]}});
     expect([...plan.am,...plan.pm].some(step=>step.product?.id===item.id),item.id).toBe(true);
@@ -96,4 +96,38 @@ test('each reviewed facial item can be prioritized without a photo tag, without 
   const basic=buildSyntheticRoutine(neutral,intake,catalog);
   expect(basic.am.find(s=>s.slot==='protect')?.product?.id).toBe(queue[2].id);
   expect([...basic.am,...basic.pm].some(s=>s.slot==='support' && s.product)).toBe(false);
+});
+
+test('all reviewed additions have pinned formulas, one-time USD prices and ordinary destinations',()=>{
+  expect(expandedIds).toHaveLength(17);
+  for(const id of expandedIds) {
+    const row=rows.find(r=>r.productId===id)!;
+    expect(row.catalogState).toBe('catalog_approved');
+    expect(row.affiliate).toBeNull();
+    expect(row.nonAffiliateFallbackUrl).toMatch(/^https:/);
+    expect(row.currencyCode).toBe('USD');
+    expect(row.approximatePriceCents).toBeGreaterThan(0);
+    expect(row.keyIngredients.length).toBeGreaterThan(4);
+    expect(approvedAddition({...row,active:false})).toBeNull();
+    const plan=buildSyntheticRoutine(photo,intake,pool,{decisions:{inProtocol:[id],notForMe:[]}});
+    if(/retinal|retinol|bha-liquid/.test(id)){
+      expect(plan.am.some(s=>s.product?.id===id)).toBe(false);
+      expect(plan.pm.some(s=>s.product?.id===id)).toBe(true);
+    }
+  }
+});
+test('specialty filters have results and every hold has a specific reason',()=>{
+  for(const area of careAreas)expect(directory(now,'','All',area).length,area).toBeGreaterThan(0);
+  const held=directory(now).filter(r=>r.group==='Research'||r.group==='On hold');
+  expect(held).toHaveLength(59);
+  expect(held.every(r=>!r.reason.includes('review is incomplete')&&!r.reason.includes('requirements are unmet'))).toBe(true);
+  expect(directory(now,'','Routine','Devices')).toHaveLength(0);
+});
+test('the new budget brackets respect both individual and cumulative caps',()=>{
+  for(const [budget,cents] of [['up_to_150',15000],['up_to_250',25000],['up_to_500',50000]] as const){
+    const plan=buildSyntheticRoutine(photo,{...intake,totalBudget:budget,budgetPreference:budget,routineProductCount:8},pool);
+    const unique=new Map([...plan.am,...plan.pm,...plan.interestPicks].flatMap(s=>s.product?[[s.product.id,s.product.listPriceCents!] as const]:[]));
+    expect(unique.size).toBeGreaterThan(0);
+    expect([...unique.values()].reduce((a,b)=>a+b,0)).toBeLessThanOrEqual(cents);
+  }
 });

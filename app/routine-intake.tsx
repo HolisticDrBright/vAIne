@@ -52,6 +52,9 @@ const budgetOptions: readonly ChoiceOption<BudgetPreference>[] = [
   { label: 'Up to $25', value: 'up_to_25' },
   { label: 'Up to $50', value: 'up_to_50' },
   { label: 'Up to $100', value: 'up_to_100' },
+  { label: 'Up to $150', value: 'up_to_150' },
+  { label: 'Up to $250', value: 'up_to_250' },
+  { label: 'Up to $500', value: 'up_to_500' },
   { label: 'No limit', value: 'no_limit' },
 ];
 

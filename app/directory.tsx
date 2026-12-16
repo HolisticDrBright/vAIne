@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { ScrollView, Pressable, Text, TextInput, View } from 'react-native';
 import { Screen, SecondaryButton } from '@/components/AppChrome';
 import { colors } from '@/theme';
 import { router } from 'expo-router';
@@ -8,15 +8,18 @@ import { getRoutineCatalog } from '@/data/routineCatalog';
 import { routineFor } from '@/domain/profile/coach';
 import { withProductDecision } from '@/domain/profile/localProfile';
 import { budgetPreferenceLabels, requestedTagsFor } from '@/domain/recommendations/routineBuilder';
-import { directory } from '@/data/directory';
+import { selectionReason } from '@/domain/catalog/selectionReason';
+import { directory, careAreas } from '@/data/directory';
 
 export default function Directory() {
   const {profile,updateProfile}=useLocalProfile();
+  const [area,setArea]=useState<string>('All care');
+  const catalog=useMemo(()=>getRoutineCatalog(),[]);
   const options=useMemo(()=>{
     const available=new Map<string,string>();
     if(!profile.routineIntake || profile.lastCheckIn?.mode!=='live' ||
       profile.lastCheckIn.qualityDecision!=='accepted' || profile.lastCheckIn.result.professionalReview.recommended) return available;
-    const catalog=getRoutineCatalog();
+
     if(catalog.source!=='reviewed_catalog')return available;
     for(const p of catalog.products){
       if(p.catalogState!=='catalog_approved' || profile.productDecisions?.notForMe.includes(p.id))continue;
@@ -27,14 +30,14 @@ export default function Directory() {
       if(step)available.set(p.id,step.matchedTags.length?'Matches a check-in goal':'Optional category choice · no direct photo match');
     }
     return available;
-  },[profile]);
+  },[profile,catalog]);
   const [query,search] = useState('');
   const [group,choose] = useState('All');
   const [open,expand] = useState('');
   const [limit,show] = useState(15);
   const goals=profile.lastCheckIn?.mode==='live' && profile.lastCheckIn.qualityDecision==='accepted'
     ? requestedTagsFor(profile.lastCheckIn.result):[];
-  const rows = directory(new Date().toISOString(),query,['For me','Related research'].includes(group)?'All':group)
+  const rows = directory(new Date().toISOString(),query,['For me','Related research'].includes(group)?'All':group,area)
     .filter(({row,group:state})=>group==='For me'?options.has(row.productId)
       : group==='Related research'? ['Other care','Research'].includes(state) && row.active &&
         row.availabilityStatus!=='discontinued' && !profile.productDecisions?.notForMe.includes(row.productId)
@@ -42,6 +45,13 @@ export default function Directory() {
   if(group==='For me')rows.sort((a,b)=>Number(options.get(b.row.productId)?.startsWith('Matches'))-Number(options.get(a.row.productId)?.startsWith('Matches')));
   return <Screen title="All products" back>
     <Text style={{color:colors.muted}}>Search the full research index. Only routine candidates can enter a plan, subject to your preferences. Check the current label before use.</Text>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+      {careAreas.map(a=><Pressable key={a} accessibilityRole="button" accessibilityState={{selected:a===area}}
+        style={{padding:14,borderRadius:18,marginRight:6,backgroundColor:area===a?colors.sageWash:colors.panel}}
+        onPress={()=>{setArea(a);show(15);expand('');}}>
+        <Text style={{color:colors.text}}>{a}</Text>
+      </Pressable>)}
+    </ScrollView>
     <TextInput accessibilityLabel="Search brand, product or ingredient" placeholder="Brand, product or ingredient"
       placeholderTextColor={colors.muted} value={query} onChangeText={q=>{search(q);show(15);}}
       style={{color:colors.text,padding:16,borderRadius:16,backgroundColor:colors.panel}}/>
@@ -57,14 +67,17 @@ export default function Directory() {
       label={'Edit preferences · '+budgetPreferenceLabels[profile.routineIntake.budgetPreference]}
       onPress={()=>router.navigate('/routine-intake')}/>}
     {group==='For me' && <Text style={{color:colors.muted}}>Each choice is checked separately against your latest live check-in, preferences and routine limits. Prioritizing one can replace another step. Complete a live check-in and preferences to see choices.</Text>}
-    {rows.slice(0,limit).map(({row,group:state,reason,source,items})=>
+    {rows.slice(0,limit).map(({row,group:state,reason,source,items,price})=>{
+      const product=catalog.products.find(p=>p.id===row.productId && p.catalogState==='catalog_approved');
+      return (
       <Pressable key={row.productId} accessibilityRole="button" accessibilityState={{expanded:open===row.productId}}
         onPress={()=>expand(open===row.productId?'':row.productId)}
         style={{backgroundColor:colors.panel,padding:18,borderRadius:18,gap:6}}>
         <Text style={{color:colors.muted}}>{state} · {row.market} · {row.brand}</Text>
         <Text style={{color:colors.text,fontSize:19,fontFamily:'Georgia'}}>{row.productName}</Text>
+        {price && <Text style={{color:colors.muted}}>{price}</Text>}
         {open===row.productId && <>
-          <Text style={{color:colors.text}}>{options.get(row.productId)??reason}</Text>
+          <Text style={{color:colors.text}}>{options.get(row.productId)??(product?selectionReason(product,profile):reason)}</Text>
           {options.has(row.productId) && <SecondaryButton label={profile.productDecisions?.inProtocol.includes(row.productId)?'View routine':'Prioritize in my routine'}
             onPress={async()=>{
               if(!profile.productDecisions?.inProtocol.includes(row.productId))
@@ -75,8 +88,8 @@ export default function Directory() {
           <Text style={{color:colors.muted}}>{source}</Text>
           <Text selectable style={{color:colors.text,lineHeight:21}}>{items.join(', ') || 'No formula on file'}</Text>
         </>}
-      </Pressable>)}
+      </Pressable>);})}
     {rows.length>limit && <SecondaryButton label="Show more" onPress={()=>show(limit+15)}/>}
-    <SecondaryButton label="Reset filters" onPress={()=>{search('');choose('All');show(15);}}/>
+    <SecondaryButton label="Reset filters" onPress={()=>{search('');choose('All');show(15);setArea('All care');expand('');}}/>
   </Screen>;
 }

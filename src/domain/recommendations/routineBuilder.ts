@@ -18,13 +18,16 @@ import { pickDailyTechnique, type DailyTechniquePick } from '../techniques/daily
 export type SafetyAnswer = 'yes' | 'no' | 'prefer_not_to_say';
 export type RoutinePeriod = 'am' | 'pm';
 export type RoutineMode = 'standard' | 'gentle' | 'cautious';
-export type BudgetPreference = 'up_to_25' | 'up_to_50' | 'up_to_100' | 'no_limit';
+export type BudgetPreference = 'up_to_25' | 'up_to_50' | 'up_to_100' | 'up_to_150' | 'up_to_250' | 'up_to_500' | 'no_limit';
 export type RoutineProductCount = 2 | 4 | 6 | 8;
 
 export const budgetMaximumCents: Record<BudgetPreference, number | null> = {
   up_to_25: 2500,
   up_to_50: 5000,
   up_to_100: 10000,
+  up_to_150: 15000,
+  up_to_250: 25000,
+  up_to_500: 50000,
   no_limit: null,
 };
 
@@ -32,6 +35,9 @@ export const budgetPreferenceLabels: Record<BudgetPreference, string> = {
   up_to_25: 'Up to $25 per product',
   up_to_50: 'Up to $50 per product',
   up_to_100: 'Up to $100 per product',
+  up_to_150: 'Up to $150 per product',
+  up_to_250: 'Up to $250 per product',
+  up_to_500: 'Up to $500 per product',
   no_limit: 'No price limit',
 };
 
@@ -952,6 +958,16 @@ function titleForSelection(selection: SelectedProduct): string {
   }
 }
 
+// A listed acid alone cannot establish exfoliating use. Keep all family
+// exclusions for safety, but avoid assigning PM solely for citric acid.
+function eveningActive(product:ProductCandidate):boolean {
+  if(product.activeFamilies.includes('retinoid')) return true;
+  if(!product.activeFamilies.includes('exfoliating-acid')) return false;
+  const label=productText(product);
+  return !/\bcitric acid\b/i.test(label) ||
+    /\b(glycolic|lactic|mandelic|salicylic|azelaic|malic|tartaric) acid\b|exfolia|\b[abp]ha\b|gluconolactone/i.test(label);
+}
+
 function periodsForSelection(selection: SelectedProduct): readonly RoutinePeriod[] {
   const product = selection.entry.product;
   const supportsAm = protocolSupportsPeriod(product, 'am');
@@ -961,7 +977,7 @@ function periodsForSelection(selection: SelectedProduct): readonly RoutinePeriod
   if (product.routineSlot === 'cleanse' || product.routineSlot === 'hydrate') return ['am', 'pm'];
   if (selection.role === 'peptide') return ['am'];
   if (selection.role === 'exosome') return ['pm'];
-  if (product.activeFamilies.includes('retinoid') || product.activeFamilies.includes('exfoliating-acid')) return ['pm'];
+  if (eveningActive(product)) return ['pm'];
   if (product.activeFamilies.includes('vitamin-c')) return ['am'];
   return ['am'];
 }
