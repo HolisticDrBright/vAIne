@@ -1,3 +1,4 @@
+import { colors } from '@/theme';
 import { useState } from 'react';
 import { TextInput } from 'react-native';
 import { InfoCard, Screen, SecondaryButton } from '@/components/AppChrome';
@@ -76,10 +77,10 @@ export default function CompareProducts() {
       })}
       {ids.length < 2 && (
         <>
-          <TextInput
+          <TextInput placeholderTextColor={colors.muted}
             accessibilityLabel="Search products"
             placeholder="Brand, product or ingredient"
-            style={{ padding: 14, borderWidth: 1, borderRadius: 16 }}
+            style={{ color:colors.text, padding: 14, borderWidth: 1, borderRadius: 16 }}
             value={query}
             onChangeText={setQuery}
           />

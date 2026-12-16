@@ -86,20 +86,20 @@ export function ShelfDetails({ item, product }: { item: Item; product?: ProductC
             />
           )}
           {item.cost !== undefined && item.duration && (
-            <Text>Estimated monthly cost · ${((30 * item.cost) / item.duration).toFixed(2)}</Text>
+            <Text style={{color:colors.text}}>Estimated monthly cost · ${((30 * item.cost) / item.duration).toFixed(2)}</Text>
           )}
           {[
             ['Price paid in USD', price, setPrice],
             ['Estimated days per bottle', duration, setDuration],
             ['Expiry YYYY-MM-DD', expiry, setExpiry],
           ].map(([label, value, set]) => (
-            <TextInput
+            <TextInput placeholderTextColor={colors.muted}
               key={String(label)}
               accessibilityLabel={String(label)}
               placeholder={String(label)}
               value={String(value)}
               onChangeText={set as (v: string) => void}
-              style={{ padding: 12, borderColor: colors.line, borderWidth: 1 }}
+              style={{ color:colors.text, padding: 12, borderColor: colors.line, borderWidth: 1 }}
             />
           ))}
           <SecondaryButton label="Save details" onPress={() => save(false)} />

@@ -1,3 +1,4 @@
+import { colors } from '@/theme';
 import { useState } from 'react';
 import { Share, Text } from 'react-native';
 import { router } from 'expo-router';
@@ -136,7 +137,7 @@ export default function Programs() {
         </>
       ) : (
         <>
-          <Text>Starting comfort</Text>
+          <Text style={{color:colors.text}}>Starting comfort</Text>
           {['Comfortable', 'Tight', 'Sensitive', 'Mixed'].map((choice) => (
             <SecondaryButton
               key={choice}

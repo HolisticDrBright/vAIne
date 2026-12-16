@@ -24,7 +24,7 @@ export function ProductPurchaseLink({ productId, productName }: { productId: str
         style={({ pressed }) => [styles.button, affiliate && styles.affiliateButton, pressed && styles.pressed]}
       >
         <Text style={[styles.buttonText, affiliate && styles.affiliateButtonText]}>
-          {affiliate ? 'Buy product' : 'View product'}  ↗
+          {affiliate ? 'Buy product' : 'View product'}
         </Text>
       </Pressable>
       {link.disclosure ? <Text style={styles.disclosure}>{link.disclosure}</Text> : null}
@@ -39,7 +39,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.gold,
-    backgroundColor: `${colors.white}AA`,
+    backgroundColor: `${colors.panel}AA`,
     paddingHorizontal: 15,
     alignItems: 'center',
     justifyContent: 'center',

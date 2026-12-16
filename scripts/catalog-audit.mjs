@@ -6,7 +6,9 @@ const rows = JSON.parse(
     'utf8',
   ),
 );
+const quotes=JSON.parse(readFileSync(new URL('../src/data/catalogPrices.json', import.meta.url),'utf8'));
 const queue = rows.map((r) => {
+  if (r.active && r.catalogState==='catalog_approved' && quotes.listPrices[r.productId]?.currency===r.currencyCode && (!r.priceVerifiedAtIso || r.priceVerifiedAtIso<quotes.verified)) r.priceVerifiedAtIso=quotes.verified;
   const age = (Date.now() - Date.parse(r.priceVerifiedAtIso)) / 86400000;
   const reasons = [];
   if (r.catalogState !== 'catalog_approved') reasons.push(r.catalogState);

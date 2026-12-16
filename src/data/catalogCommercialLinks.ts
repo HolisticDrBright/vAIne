@@ -16,7 +16,7 @@ export function reviewedLinks(rows: readonly unknown[]): CommercialLink[] {
   if (!parsed.success) return [];
 
   const entry = parsed.data;
-  if (entry.catalogState !== 'catalog_approved' || entry.blocker || entry.evidenceReviewStatus !== 'approved') return [];
+  if (!entry.active || entry.availabilityStatus !== 'available' || entry.catalogState !== 'catalog_approved' || entry.blocker || entry.evidenceReviewStatus !== 'approved') return [];
   const destinationUrl = entry.affiliate?.url ?? entry.nonAffiliateFallbackUrl;
   if (!destinationUrl) return [];
 

@@ -1,3 +1,4 @@
+import { colors } from '@/theme';
 import { useRef, useState } from 'react';
 import { Platform, Text, TextInput } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -116,14 +117,14 @@ export default function Scan() {
         />
       )}
       {barcode && <SecondaryButton label="Clear barcode" onPress={() => setBarcode('')} />}
-      <TextInput
+      <TextInput placeholderTextColor={colors.muted}
         accessibilityLabel="Product or ingredients"
         multiline
         maxLength={5000}
         placeholder="Paste a product name or ingredient list"
         value={label}
         onChangeText={setLabel}
-        style={{ padding: 15, minHeight: 94, maxHeight: 200, borderWidth: 1, borderRadius: 16 }}
+        style={{ color:colors.text, padding: 15, minHeight: 94, maxHeight: 200, borderWidth: 1, borderRadius: 16 }}
       />
       <Text accessibilityLiveRegion="polite">{busy ? 'Reading on device…' : message}</Text>
       {label.trim() && (

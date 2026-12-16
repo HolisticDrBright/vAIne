@@ -1,3 +1,4 @@
+import { isPriceStale as stalePrice } from '@/domain/catalog/catalogEntry';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -257,7 +258,7 @@ export default function ProductsScreen() {
                 <Text style={styles.brand}>{entry.brand}</Text>
                 <Text style={styles.name}>{entry.productName}</Text>
                 <View style={styles.metaRow}>
-                  <Text style={styles.price}>{formatPrice(entry.approximatePriceCents, entry.currencyCode)}</Text>
+                  <Text style={styles.price}>{formatPrice(stalePrice(entry,new Date().toISOString())?null:entry.approximatePriceCents, entry.currencyCode)}</Text>
                   <Text style={styles.meta}>{entry.category}</Text>
                 </View>
                 {entry.sourceNotes?.findings ? <Text style={styles.tags}>Positioned for: {entry.sourceNotes.findings}</Text> : null}
@@ -285,7 +286,7 @@ export default function ProductsScreen() {
           <Text style={styles.heldBackBody}>These products are on the list but cannot be offered yet. Each shows the reviewer's reason.</Text>
           {catalog.blocked.map(({ entry, reasons }) => (
             <View key={entry.productId} style={styles.heldBackItem}>
-              <Text style={styles.heldBackRow}>{entry.brand} {entry.productName}{entry.approximatePriceCents !== null ? ` · ${formatPrice(entry.approximatePriceCents, entry.currencyCode)}` : ''}</Text>
+              <Text style={styles.heldBackRow}>{entry.brand} {entry.productName}{entry.approximatePriceCents !== null ? ` · ${formatPrice(stalePrice(entry,new Date().toISOString())?null:entry.approximatePriceCents, entry.currencyCode)}` : ''}</Text>
               <Text style={styles.heldBackReason}>{entry.blocker ?? reasons.join(', ').replaceAll('_', ' ')}</Text>
             </View>
           ))}

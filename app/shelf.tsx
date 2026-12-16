@@ -1,3 +1,4 @@
+import { colors } from '@/theme';
 import { router } from 'expo-router';
 import { ShelfDetails } from '@/components/ShelfDetails';
 import { auditShelf } from '@/domain/profile/coach';
@@ -66,13 +67,13 @@ export default function ShelfScreen() {
       />
       {status === 'ready' && shelf.length < 100 ? (
         <>
-          <TextInput
+          <TextInput placeholderTextColor={colors.muted}
             accessibilityLabel="Product name"
             placeholder="Brand or product name"
             value={query}
             maxLength={100}
             onChangeText={setQuery}
-            style={{ padding: 14, borderWidth: 1, borderRadius: 10 }}
+            style={{ color:colors.text, padding: 14, borderWidth: 1, borderRadius: 10 }}
           />
           {matches.map((p) => (
             <SecondaryButton
@@ -89,7 +90,7 @@ export default function ShelfScreen() {
           ))}
           {valid ? (
             <View>
-              <Text>Category for manual entry</Text>
+              <Text style={{color:colors.text}}>Category for manual entry</Text>
               {(Object.keys(categories) as ShelfItem['slot'][]).map((key) => (
                 <SecondaryButton
                   key={key}
@@ -105,7 +106,7 @@ export default function ShelfScreen() {
           ) : null}
         </>
       ) : null}
-      {shelf.length === 0 ? <Text>Your shelf is empty.</Text> : null}
+      {shelf.length === 0 ? <Text style={{color:colors.text}}>Your shelf is empty.</Text> : null}
       {shelf.map((item) => (
         <View key={item.name}>
           <InfoCard

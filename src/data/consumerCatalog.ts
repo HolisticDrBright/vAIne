@@ -1,3 +1,4 @@
+import priceReview from './catalogPrices.json';
 import generatedEntries from './consumerCatalog.generated.json';
 import { applyBetaCatalogTestingOverride, betaCatalogTestingEnabled } from './betaCatalogTesting';
 import { commercialBrandOverrides, commercialCatalogOverrides } from './commercialLinks';
@@ -18,7 +19,18 @@ import { commercialBrandOverrides, commercialCatalogOverrides } from './commerci
  * the clearly labeled synthetic samples in `prototypeCatalog.ts`. See
  * docs/consumer-catalog.md for the format and the import workflow.
  */
-export const consumerCatalogEntries: readonly unknown[] = generatedEntries.map((entry) => {
+export const consumerCatalogEntries: readonly unknown[] = generatedEntries.map((source) => {
+  const quote = (priceReview.listPrices as Record<string, { cents: number; currency: string }>)[
+    source.productId
+  ];
+  const entry =
+    source.catalogState === 'catalog_approved' &&
+    source.active &&
+    quote &&
+    quote.currency === source.currencyCode &&
+    (!source.priceVerifiedAtIso || source.priceVerifiedAtIso < priceReview.verified)
+      ? { ...source, approximatePriceCents: quote.cents, priceVerifiedAtIso: priceReview.verified }
+      : source;
   const brandOverride = commercialBrandOverrides[entry.brand];
   const override = commercialCatalogOverrides[entry.productId];
   const withBrandCommercialLink = brandOverride ? { ...entry, ...brandOverride } : entry;

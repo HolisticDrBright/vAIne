@@ -1,4 +1,6 @@
+import { colors } from '@/theme';
 import { router } from 'expo-router';
+import { ContextLog } from '@/components/ContextLog';
 import { WeeklyReport } from '@/components/WeeklyReport';
 import { Text } from 'react-native';
 import { InfoCard, Screen, SecondaryButton } from '@/components/AppChrome';
@@ -25,6 +27,7 @@ export default function TimelineScreen() {
   return (
     <Screen title="Weekly timeline" back>
       <WeeklyReport />
+      <ContextLog />
       <InfoCard
         title="How did your skin feel this week?"
         body="Optional. Choose again to update this week’s reflection."
@@ -34,7 +37,7 @@ export default function TimelineScreen() {
           <SecondaryButton key={feeling} label={feeling} onPress={() => reflect(feeling)} />
         ))}
       <SecondaryButton label="Compare matched photos" onPress={() => router.push('/compare')} />
-      {!events.length && <Text>Your check-ins, product changes, and reflections will appear here.</Text>}
+      {!events.length && <Text style={{color:colors.text}}>Your check-ins, product changes, and reflections will appear here.</Text>}
       {events.map((event, index) => (
         <InfoCard
           key={event.at + index}

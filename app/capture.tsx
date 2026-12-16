@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions, type CameraCapturedPicture } from 'expo-camera';
@@ -64,6 +65,7 @@ function describeDetectionForReview(detection: FaceDetectionOutcome | null): str
   return 'Face alignment is not available for this photo, so zone views will use the clearly labeled fixed guide.';
 }
 
+const exposureReader = requireOptionalNativeModule<{exposureHint?:(uri:string)=>Promise<string>}>('VaineFaceDetection');
 export default function CaptureScreen() {
   const cameraRef = useRef<CameraView | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
@@ -92,6 +94,7 @@ export default function CaptureScreen() {
     return () => setScreenFocused(false);
   }, []));
 
+  const [exposure,setExposure]=useState('');
   const capturedAngles = new Set(session.captures.map((capture) => capture.angle));
   const currentAngle = REQUIRED_CAPTURE_ANGLES.find((angle) => !capturedAngles.has(angle));
   // The saved baseline photo for the angle being captured, shown faintly over
@@ -135,6 +138,7 @@ export default function CaptureScreen() {
 
     try {
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.85, skipProcessing: false });
+      setExposure(await exposureReader?.exposureHint?.(photo.uri).catch(()=> '') ?? '');
       const reasons = assessCaptureMetadata(photo);
       if (reasons.length) {
         await deleteLocalPhoto(photo.uri);
@@ -264,6 +268,7 @@ export default function CaptureScreen() {
             : 'OPTIONAL CLOSE-UP'}
         </Text>
         <Text style={styles.title}>{title}</Text>
+        {!!exposure && <Text style={styles.subtitle}>{exposure}</Text>}
         <View style={styles.previewFrame}><Image source={{ uri: pending.photo.uri }} style={styles.previewImage} /></View>
         {pending.kind === 'angle' ? (
           <InfoCard

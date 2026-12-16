@@ -1,11 +1,16 @@
+import { requireOptionalNativeModule } from 'expo';
+import { colors } from '@/theme';
 import { useState } from 'react';
 import { TextInput } from 'react-native';
 import { router } from 'expo-router';
 import { InfoCard, Screen, SecondaryButton } from '@/components/AppChrome';
 import { useLocalProfile } from '@/state/LocalProfileContext';
 import { getRoutineCatalog } from '@/data/routineCatalog';
-import { auditShelf, routineFor } from '@/domain/profile/coach';
+import { auditShelf, routineFor, daysSince } from '@/domain/profile/coach';
 
+const model = requireOptionalNativeModule<{ coachTopic?: (q: string) => Promise<string> }>(
+  'VaineFaceDetection',
+);
 export default function Coach() {
   const { profile } = useLocalProfile();
   const [question, setQuestion] = useState('');
@@ -13,11 +18,48 @@ export default function Coach() {
   const products = catalog.source === 'reviewed_catalog' ? catalog.products : [];
   const audit = auditShelf(profile.shelf ?? [], products);
   const plan = routineFor(profile, products);
-  const q = question.toLowerCase();
+  const [thread, setThread] = useState<{ question: string; response: string }[]>([]);
+  const [working, setWorking] = useState(false);
+  async function ask() {
+    const input = question.trim();
+    if (!input || working) return;
+    setWorking(true);
+    const context = thread
+      .slice(-1)
+      .map((t) => t.question)
+      .join('')
+      .slice(-300);
+    const topic = await model
+      ?.coachTopic?.('Previous: ' + context + ' Latest: ' + input)
+      .catch(() => undefined);
+    const route =
+      topic &&
+      ['morning', 'evening', 'overlap', 'shelf', 'budget', 'history', 'refill', 'progress'].includes(topic)
+        ? topic
+        : input;
+    setThread((t) => [...t.slice(-5), { question: input, response: answer(route) }]);
+    setQuestion('');
+    setWorking(false);
+  }
   const changes = profile.timeline
     ?.slice(0, 5)
     .map((event) => new Date(event.at).toLocaleDateString() + ' · ' + event.text);
-  function answer() {
+  function answer(input: string) {
+    const q = input.toLowerCase();
+    if (/refill|restock|running low/.test(q)) {
+      const due = (profile.shelf ?? []).filter(
+        (item) => item.opened && item.duration && daysSince(item.opened) >= item.duration,
+      );
+      return due.length
+        ? 'Check remaining supply: ' + due.map((d) => d.name).join(', ')
+        : 'No refills due from recorded estimates. Add opening dates and durations on your shelf.';
+    }
+    if (/progress|consistency/.test(q)) {
+      const days = new Set(
+        profile.uses?.filter((u) => daysSince(u.day) >= 0 && daysSince(u.day) < 7).map((u) => u.day),
+      );
+      return 'You logged ' + days.size + ' of the last 7 days. Review photos and reflections in Progress.';
+    }
     if (/overlap|duplicate|together|combine/.test(q))
       return (
         audit.pairs.join('. ') ||
@@ -52,16 +94,29 @@ export default function Coach() {
     <Screen title="Routine coach" back>
       <InfoCard
         title="On-device guide"
-        body="Answers use your saved plan and catalog rules. Questions stay on this device."
+        body="On supported iPhones, Apple Intelligence identifies your topic. Answers use saved records and fixed rules. This guide cannot assess medical concerns. Questions stay on this device."
       />
+      {thread.map((t, i) => (
+        <InfoCard key={i} title={t.question} body={t.response} />
+      ))}
       <TextInput
+        maxLength={500}
+        editable={!working}
+        placeholderTextColor={colors.muted}
         accessibilityLabel="Question about your routine"
         placeholder="What should I use tonight?"
         value={question}
         onChangeText={setQuestion}
-        style={{ padding: 14, borderWidth: 1, borderRadius: 16 }}
+        style={{
+          color: colors.text,
+          borderColor: colors.line,
+          padding: 14,
+          borderWidth: 1,
+          borderRadius: 16,
+        }}
       />
-      {question.length > 0 && <InfoCard title="From your records" body={answer()} />}
+      <SecondaryButton label={working ? 'Checking…' : 'Ask coach'} onPress={() => void ask()} />
+      {thread.length > 0 && <SecondaryButton label="Clear conversation" onPress={() => setThread([])} />}
       {[
         'What is my morning routine?',
         'What should I use tonight?',

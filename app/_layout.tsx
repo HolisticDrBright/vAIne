@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { dark } from '@/appearance';
 import { colors } from '@/theme';
 import { AuthProvider, useAuth } from '@/state/AuthContext';
 import { LocalProfileProvider } from '@/state/LocalProfileContext';
@@ -31,7 +32,7 @@ function AccountJourney() {
       <ProgressBaselineProvider>
         <AnalysisRuntime>
           <RoutineProfileProvider>
-            <StatusBar style="dark" />
+            <StatusBar style={dark?'light':'dark'} />
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ink }, animation: 'slide_from_right' }} />
           </RoutineProfileProvider>
         </AnalysisRuntime>

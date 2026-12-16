@@ -46,7 +46,7 @@ export function WeeklyReport() {
           );
         })}
       </View>
-      <Text>Last seven days · filled days have a log</Text>
+      <Text style={{color:colors.text}}>Last seven days · filled days have a log</Text>
       <SecondaryButton
         label={days === 7 ? 'Monthly summary' : 'Weekly summary'}
         onPress={() => setDays(days === 7 ? 30 : 7)}
@@ -70,6 +70,10 @@ export function WeeklyReport() {
             'Dry weather',
             'Shaving',
             'Cycle change',
+            'High outdoor UV',
+            'Dry air',
+            'High humidity',
+            'Poor air quality',
           ].map((tag) => {
             const text = 'Context · ' + tag;
             const selected = profile.timeline?.some(
@@ -91,7 +95,7 @@ export function WeeklyReport() {
             );
           })}
           {uses.map((u) => (
-            <Text key={u.day + u.key}>
+            <Text style={{color:colors.text}} key={u.day + u.key}>
               {u.day} · {u.name}
             </Text>
           ))}

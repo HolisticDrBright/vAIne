@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "scheme": "vaine",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#F6F3EA",
     "ios": {
       "supportsTablet": true,

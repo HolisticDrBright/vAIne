@@ -8,9 +8,15 @@ describe('catalog commercial links', () => {
     expect(getCatalogCommercialLink('healthgevity-facegevity')).toBeNull();
   });
 
+  test('honors operational holds after owner approval',()=>{
+    expect(getCatalogCommercialLink('alitura-the-clay-mask')).toBeNull();
+    expect(getCatalogCommercialLink('young-goose-bio-retinol')).toBeNull();
+    expect(getCatalogCommercialLink('alitura-the-pearl-cleanser')?.affiliateRelationship).toBe('affiliate');
+  });
+
   function approvedLink(id: string) {
     const entry = consumerCatalogEntries.map(row => catalogEntrySchema.parse(row)).find(row => row.productId === id);
-    return reviewedLinks([{ ...entry, catalogState: 'catalog_approved', evidenceReviewStatus: 'approved', blocker: null }])[0];
+    return reviewedLinks([{ ...entry, active:true, availabilityStatus:'available', catalogState: 'catalog_approved', evidenceReviewStatus: 'approved', blocker: null }])[0];
   }
 
   test('uses the owner-provided Alitura offer for every Alitura product', () => {

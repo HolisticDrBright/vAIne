@@ -53,7 +53,7 @@ export function Today() {
                   borderRadius: 16,
                 }}
               >
-                <Text style={{ textAlign: 'center', color: period === value ? colors.white : colors.text }}>
+                <Text style={{ textAlign: 'center', color: period === value ? colors.ink : colors.text }}>
                   {value === 'am' ? 'Morning' : 'Evening'}
                 </Text>
               </Pressable>

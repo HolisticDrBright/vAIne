@@ -88,7 +88,9 @@ describe('imported Longevity Skincare product database', () => {
 
     const betaEntries = generatedEntries.map((entry) => applyBetaCatalogTestingOverride(entry));
     const betaCatalog = resolveRoutineCatalog(betaEntries, approvedPrototypeCatalog, NOW);
-    expect(betaCatalog.products).toHaveLength(68);
+    expect(betaCatalog.products).toHaveLength(58);
+    expect(betaCatalog.products.filter(p=>p.catalogState==='catalog_approved')).toHaveLength(23);
+    expect(betaCatalog.products.some(p=>p.id==='alitura-the-clay-mask')).toBe(false);
     expect(betaCatalog.products.some(p => p.id === 'healthgevity-facegevity')).toBe(false);
     expect(betaCatalog.products.filter((product) => product.routineSlot === 'protect')).toHaveLength(5);
     expect(betaCatalog.products.some((product) => product.id === 'young-goose-vampire-exosomes')).toBe(false);
@@ -101,7 +103,7 @@ describe('imported Longevity Skincare product database', () => {
     // Rows the sheet marks blocked, out of scope, needing verification, or research-only from the
     // affiliate catalog are held back, each with the reviewer's reason.
     expect(resolved.blocked.length).toBeGreaterThanOrEqual(20);
-    expect(resolved.blocked.every(({ reasons }) => reasons.includes('evidence_not_approved'))).toBe(true);
+    expect(resolved.blocked.every(({ reasons }) => reasons.includes('evidence_not_approved') || reasons.includes('inactive'))).toBe(true);
     const bioShield = resolved.blocked.find(({ entry }) => entry.productName === 'BIO-SHIELD SPF 40');
     expect(bioShield?.reasons).toContain('blocked_by_review');
     expect(bioShield?.entry.blocker).toMatch(/Drug Facts/);
@@ -118,15 +120,18 @@ describe('imported Longevity Skincare product database', () => {
     expect(resolved.products.some((product) => product.brandName === 'vAIne Demo')).toBe(false);
   });
 
-  // Explicitly simulate completed review for selection tests. The shipped rows remain unmodified.
-  function approvedFixture() {
-    return resolveRoutineCatalog(consumerCatalogEntries, approvedPrototypeCatalog, NOW).products
-      .map(product => ({ ...product, catalogState: 'catalog_approved' as const }));
-  }
+  test('keeps owner approval scoped to the 59 selected records', () => {
+    const rows=consumerCatalogEntries.map(row=>catalogEntrySchema.parse(row));
+    const approved=rows.filter(row=>row.catalogState==='catalog_approved');
+    expect(approved).toHaveLength(59);
+    expect(approved.every(row=>!row.blocker && row.evidenceReviewStatus==='approved')).toBe(true);
+    expect(rows.filter(row=>row.catalogState==='blocked')).toHaveLength(7);
+    expect(rows.filter(row=>row.catalogState==='out_of_scope')).toHaveLength(4);
+  });
 
   test('builds a routine from real products for the sample check-in', () => {
     const resolved = resolveRoutineCatalog(consumerCatalogEntries, approvedPrototypeCatalog, NOW);
-    const routine = buildSyntheticRoutine(syntheticSkinAnalysis, standardIntake, approvedFixture());
+    const routine = buildSyntheticRoutine(syntheticSkinAnalysis, standardIntake, resolved.products);
     const named = [...routine.am, ...routine.pm].filter((step) => step.product);
     expect(named.length).toBeGreaterThanOrEqual(4);
     expect(routine.am.find((step) => step.slot === 'cleanse')?.product?.brandName).toBeDefined();
@@ -142,7 +147,7 @@ describe('imported Longevity Skincare product database', () => {
 
   test('avoiding fragrance keeps only products the sheet marks fragrance-free', () => {
     const resolved = resolveRoutineCatalog(consumerCatalogEntries, approvedPrototypeCatalog, NOW);
-    const routine = buildSyntheticRoutine(syntheticSkinAnalysis, { ...standardIntake, avoidFragrance: true, budgetPreference: 'no_limit' }, approvedFixture());
+    const routine = buildSyntheticRoutine(syntheticSkinAnalysis, { ...standardIntake, avoidFragrance: true, budgetPreference: 'no_limit' }, resolved.products);
     const named = [...routine.am, ...routine.pm].filter((step) => step.product);
     expect(named.length).toBeGreaterThan(0);
     expect(named.every((step) => !step.product?.exclusionFlags.includes('contains_fragrance'))).toBe(true);
@@ -155,7 +160,7 @@ describe('imported Longevity Skincare product database', () => {
     const routine = buildSyntheticRoutine(
       syntheticSkinAnalysis,
       { ...standardIntake, knownAllergyOrReaction: 'yes', avoidIngredients: ['lavender', 'chamomile'], budgetPreference: 'no_limit' },
-      approvedFixture(),
+      resolved.products,
     );
     const named = [...routine.am, ...routine.pm].filter((step) => step.product);
     expect(named.some((step) => /ADAPTOGENIC CLEANSER|YOUTH DAILY|YOUTH RESET/.test(step.product?.productName ?? ''))).toBe(false);
@@ -163,7 +168,7 @@ describe('imported Longevity Skincare product database', () => {
 
   test('pregnancy and sensitivity answers stay conservative until the sheet reviews them', () => {
     const resolved = resolveRoutineCatalog(consumerCatalogEntries, approvedPrototypeCatalog, NOW);
-    const pregnant = buildSyntheticRoutine(syntheticSkinAnalysis, { ...standardIntake, pregnancyOrNursing: 'yes' }, approvedFixture());
+    const pregnant = buildSyntheticRoutine(syntheticSkinAnalysis, { ...standardIntake, pregnancyOrNursing: 'yes' }, resolved.products);
     expect([...pregnant.am, ...pregnant.pm].every((step) => step.product === null)).toBe(true);
     expect(pregnant.am[0].noProductReason).toBe('safety_excluded');
   });
@@ -204,12 +209,21 @@ describe('imported Longevity Skincare product database', () => {
     expect(catalog.products.find((product) => product.brandName === 'Vitali')?.listPriceCents).toBeGreaterThan(0);
   });
 
+  test('December list prices expire independently of catalog approval',()=>{
+    const live=resolveRoutineCatalog(consumerCatalogEntries,approvedPrototypeCatalog,'2026-12-15T12:00:00Z');
+    const approved=live.products.filter(p=>p.catalogState==='catalog_approved');
+    expect(approved).toHaveLength(23);
+    expect(approved.filter(p=>p.listPriceCents!==null)).toHaveLength(22);
+    expect(approved.find(p=>p.id==='alitura-the-pearl-cleanser')?.listPriceCents).toBe(5500);
+    expect(approved.every(p=>p.exclusionFlags.includes('pregnancy_exclude'))).toBe(true);
+  });
+
   test('a shopping interest adds a pick of that type from the real list', () => {
     const catalog = resolveRoutineCatalog(consumerCatalogEntries, approvedPrototypeCatalog, NOW);
     const routine = buildSyntheticRoutine(
       syntheticSkinAnalysis,
       { ...standardIntake, budgetPreference: 'no_limit', routineProductCount: 6, productInterests: ['exfoliant', 'eye_care'] },
-      approvedFixture(),
+      catalog.products,
     );
     expect(routine.interestPicks.map((pick) => pick.interest)).toEqual(['exfoliant', 'eye_care']);
     for (const pick of routine.interestPicks) {
