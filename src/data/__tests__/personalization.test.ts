@@ -31,8 +31,8 @@ test('owner-approved US products can be matched under exact identity and price c
     expect(approvedAddition({...row,productName:'Different formula'})).toBeNull();
   }
   const sunscreen=(answers:RoutineSafetyIntake)=>buildSyntheticRoutine(photo,answers,pool).am.find(s=>s.slot==='protect')?.product;
-  expect(sunscreen(intake)?.id).toBe('oneskin-os-01-shield-spf-30');
-  expect(sunscreen({...intake,budgetPreference:'up_to_50'})).toBeNull();
+  expect(sunscreen(intake)?.id).toBe('hero-force-shield-spf-30');
+  expect(sunscreen({...intake,budgetPreference:'up_to_50'})?.id).toBe('hero-force-shield-spf-30');
   expect(sunscreen({...intake,avoidIngredients:['zinc oxide']})).toBeNull();
   expect(sunscreen({...intake,pregnancyOrNursing:'yes'})).toBeNull();
 });
@@ -84,7 +84,7 @@ test('the mist can appear as a toner but still respects fragrance exclusions',()
 test('each reviewed facial item can be prioritized without a photo tag, without lifting exclusions',()=>{
   const neutral={...photo,observationTags:[],routineGoals:[],tagConfidence:{}};
   const catalog=resolveRoutineCatalog(rows,[],now).products.filter(p=>p.catalogState==='catalog_approved');
-  expect(catalog).toHaveLength(43);
+  expect(catalog).toHaveLength(44);
   for(const item of catalog) {
     const plan=buildSyntheticRoutine(neutral,intake,catalog,{decisions:{inProtocol:[item.id],notForMe:[]}});
     expect([...plan.am,...plan.pm].some(step=>step.product?.id===item.id),item.id).toBe(true);
@@ -94,7 +94,7 @@ test('each reviewed facial item can be prioritized without a photo tag, without 
     {decisions:{inProtocol:[ordinary],notForMe:[]}});
   expect([...hidden.am,...hidden.pm].some(step=>step.product?.id===ordinary)).toBe(false);
   const basic=buildSyntheticRoutine(neutral,intake,catalog);
-  expect(basic.am.find(s=>s.slot==='protect')?.product?.id).toBe(queue[2].id);
+  expect(basic.am.find(s=>s.slot==='protect')?.product?.id).toBe('hero-force-shield-spf-30');
   expect([...basic.am,...basic.pm].some(s=>s.slot==='support' && s.product)).toBe(false);
 });
 
@@ -119,7 +119,7 @@ test('all reviewed additions have pinned formulas, one-time USD prices and ordin
 test('specialty filters have results and every hold has a specific reason',()=>{
   for(const area of careAreas)expect(directory(now,'','All',area).length,area).toBeGreaterThan(0);
   const held=directory(now).filter(r=>r.group==='Research'||r.group==='On hold');
-  expect(held).toHaveLength(61);
+  expect(held).toHaveLength(58);
   expect(held.every(r=>!r.reason.includes('review is incomplete')&&!r.reason.includes('requirements are unmet'))).toBe(true);
   expect(directory(now,'','Routine','Devices')).toHaveLength(0);
 });

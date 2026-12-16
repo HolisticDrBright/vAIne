@@ -28,7 +28,10 @@ test('area choices stay in the intended area and respect preferences',()=>{
   expect(areaOptions('Body','PM',false,{...profile,routineIntake:{...intake,totalBudget:'up_to_25'}},rows,now)).toEqual([]);
 });
 test('body SPF never enters a facial plan, outdoor mode filters water resistance',()=>{
-  const sample=suns.map(s=>sunOption(s,true));
+  const sample=rows.filter(row=>suns.some(s=>s.id===row.productId));
+  expect(sample).toHaveLength(3);
+  expect(sample.every(row=>row.active && row.affiliate===null)).toBe(true);
+  expect(areaOptions('Body','AM',false,profile,sample,now).map(r=>r.brand)).toEqual(['Badger','OneSkin']);
   expect(resolveRoutineCatalog(sample,[],now).products.map(p=>p.id)).toEqual(['hero-force-shield-spf-30']);
   expect(areaOptions('Sun care','AM',true,profile,sample,now).map(r=>r.brand)).toEqual(['Badger','OneSkin']);
   expect(areaOptions('Sun care','PM',false,profile,sample,now)).toEqual([]);

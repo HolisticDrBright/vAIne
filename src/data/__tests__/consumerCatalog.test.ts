@@ -114,14 +114,14 @@ describe('imported Longevity Skincare product database', () => {
     expect(resolved.blocked.some(({entry})=>entry.brand==='The Ordinary')).toBe(true);
     // Bundles, travel sizes, body care, devices, and supplements are listed but never placed in a step.
     expect(resolved.outsideRoutine.length).toBeGreaterThan(20);
-    expect(resolved.products.every((product) => product.catalogSource === 'reviewed_research')).toBe(true);
+    expect(resolved.products.every((product) => product.catalogSource === (product.id==='hero-force-shield-spf-30'?'editorial':'reviewed_research'))).toBe(true);
     expect(resolved.products.some((product) => product.brandName === 'vAIne Demo')).toBe(false);
   });
 
-  test('keeps owner approval scoped to the original 59 and 20 reviewed additions', () => {
+  test('keeps owner approval scoped to the original 59 and 23 reviewed additions', () => {
     const rows=consumerCatalogEntries.map(row=>catalogEntrySchema.parse(row));
     const approved=rows.filter(row=>row.catalogState==='catalog_approved');
-    expect(approved).toHaveLength(79);
+    expect(approved).toHaveLength(82);
     expect(approved.every(row=>!row.blocker && row.evidenceReviewStatus==='approved')).toBe(true);
     expect(rows.filter(row=>row.catalogState==='blocked')).toHaveLength(7);
     expect(rows.filter(row=>row.catalogState==='out_of_scope')).toHaveLength(4);
@@ -133,9 +133,9 @@ describe('imported Longevity Skincare product database', () => {
     const named = [...routine.am, ...routine.pm].filter((step) => step.product);
     expect(named.length).toBeGreaterThanOrEqual(4);
     expect(routine.am.find((step) => step.slot === 'cleanse')?.product?.brandName).toBeDefined();
-    // The approved $56 sunscreen exceeds the $50 ceiling.
-    expect(routine.am.find((step) => step.slot === 'protect')?.product).toBeNull();
-    expect(routine.am.find((step) => step.slot === 'protect')?.noProductReason).toBe('over_budget');
+    // Hero fits the $50 ceiling.
+    expect(routine.am.find((step) => step.slot === 'protect')?.product?.id).toBe('hero-force-shield-spf-30');
+    expect(routine.am.find(step=>step.slot==='protect')?.product?.listPriceCents).toBe(1999);
     expect(named.every((step) => step.product?.catalogState === 'catalog_approved')).toBe(true);
     // Prices captured from the brand pages are verified, so the $50 ceiling applies and is shown.
     expect(routine.pricesUnverified).toBe(false);
@@ -179,21 +179,21 @@ describe('imported Longevity Skincare product database', () => {
     }
     expect(typed.has('sunscreen')).toBe(true);
     const routine=buildSyntheticRoutine(syntheticSkinAnalysis,{...standardIntake,budgetPreference:'no_limit',productInterests:['sunscreen']},catalog.products);
-    expect(routine.interestPicks[0]?.product?.id).toBe('oneskin-os-01-shield-spf-30');
+    expect(routine.interestPicks[0]?.product?.id).toBe('hero-force-shield-spf-30');
   });
 
   test('sunscreen previews are browse-only', () => {
     const previewRows = consumerCatalogEntries.map(applyBetaCatalogTestingOverride);
     const catalog = resolveRoutineCatalog(previewRows, approvedPrototypeCatalog, NOW);
     const sunscreens = catalog.products.filter((product) => product.routineSlot === 'protect');
-    expect(sunscreens.map((product) => product.brandName).sort()).toEqual(['Cocokind', 'Marie Veronique', 'OneSkin', 'The INKEY List', 'Versed']);
+    expect(sunscreens.map((product) => product.brandName).sort()).toEqual(['Cocokind', 'Hero Cosmetics', 'Marie Veronique', 'OneSkin', 'The INKEY List', 'Versed']);
     // Reviewer-blocked sunscreens stay held back even in the preview.
     expect(catalog.blocked.some(({ entry }) => entry.productName === 'BIO-SHIELD SPF 40')).toBe(true);
     const routine = buildSyntheticRoutine(syntheticSkinAnalysis, { ...standardIntake, productInterests: ['sunscreen'] }, catalog.products);
     const protect = routine.am.find((step) => step.slot === 'protect');
-    expect(protect?.product).toBeNull();
-    expect(protect?.noProductReason).toBe('over_budget');
-    expect(routine.interestPicks[0]?.product).toBeNull();
+    expect(protect?.product?.id).toBe('hero-force-shield-spf-30');
+    expect(routine.am.find(step=>step.slot==='protect')?.product?.listPriceCents).toBe(1999);
+    expect(routine.interestPicks[0]?.product?.id).toBe('hero-force-shield-spf-30');
   });
 
   test('today, prices verified in August are withheld but their products stay offered', () => {
@@ -209,8 +209,8 @@ describe('imported Longevity Skincare product database', () => {
   test('December list prices expire independently of catalog approval',()=>{
     const live=resolveRoutineCatalog(consumerCatalogEntries,approvedPrototypeCatalog,'2026-12-15T12:00:00Z');
     const approved=live.products.filter(p=>p.catalogState==='catalog_approved');
-    expect(approved).toHaveLength(43);
-    expect(approved.filter(p=>p.listPriceCents!==null)).toHaveLength(43);
+    expect(approved).toHaveLength(44);
+    expect(approved.filter(p=>p.listPriceCents!==null)).toHaveLength(44);
     expect(approved.find(p=>p.id==='alitura-the-pearl-cleanser')?.listPriceCents).toBe(5500);
     expect(approved.every(p=>p.exclusionFlags.includes('pregnancy_exclude'))).toBe(true);
   });

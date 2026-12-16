@@ -2,7 +2,7 @@ import {catalogEntrySchema,type CatalogEntry} from '../domain/catalog/catalogEnt
 import products from './sunReview.json';
 
 // Only reviewed US variants. A held row stays research-only in both release modes.
-const enabled: readonly string[] = [];
+const enabled: readonly string[] = ["hero-force-shield-spf-30","badger-sport-spf-40","oneskin-os-01-body-spf"];
 export function sunOption(item:typeof products[number], active:boolean):CatalogEntry {
   const face=item.area==='face';
   return catalogEntrySchema.parse({
