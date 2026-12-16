@@ -43,3 +43,7 @@ Prices can change. A future live catalog must retain currency and a recent verif
 ## Beta research preview
 
 On December 15, 2026 the owner authorized 59 screened rows for the general catalog. The importer applies data/catalog-approvals.json only to exact matches of the original reviewed records. Any edits require fresh review. This approval does not verify current prices, resolve existing label issues, clear pregnancy exclusions or authorize commercial destinations. Unresolved products remain held back from recommendations.
+
+## December 15, 2026 additions
+
+The owner approved Epicutis Lipid Serum, The Ordinary Niacinamide 10% + Zinc 1% and OneSkin OS-01 FACE SPF 30 Untinted for US routines. The matching OS-01 SHIELD untinted label is recorded in formulaReview.json. The exact original rows and ingredient evidence are pinned in ownerReviewDecember.json. Changes require fresh review. These additions have ordinary brand links only. Routine priority does not override exclusions. Related research is a topic index and does not imply eligibility.

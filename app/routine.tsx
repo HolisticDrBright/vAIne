@@ -134,7 +134,7 @@ function AlternativesList({ alternatives, replacingId, decisions, onUseInstead, 
             {item.inRoutine ? <Text style={styles.productNote}>Already a step in today’s routine.</Text> : null}
             {item.product.cautionNote ? <Text style={styles.productCaution}>Caution: {item.product.cautionNote}</Text> : null}
             <View style={styles.decisionBar}>
-              {replacingId && item.matchedTags.length>0 && !item.sharedActives.length && !item.inRoutine ? (
+              {replacingId && !item.sharedActives.length && !item.inRoutine ? (
                 <Pressable accessibilityRole="button" onPress={() => onUseInstead(item.product.id, replacingId)} style={[styles.decisionButton, styles.decisionButtonPrimary]}>
                   <Text style={styles.decisionTextPrimary}>Use this instead</Text>
                 </Pressable>
@@ -203,7 +203,7 @@ function RoutineStepCard({ step, index, fictional, suggested, choice }: { step: 
             </View>}
             {step.matchedTags.length ? (
               <Text style={styles.matchReason}>Matched on: {step.matchedTags.map(describeTag).join(', ')}</Text>
-            ) : null}
+            ) : <Text style={styles.matchReason}>{inProtocol?'Your selection':'Basic care option'} · No matching photo observation.</Text>}
             {step.interest ? (
               <Text style={styles.interestReason}>
                 {suggested
@@ -502,6 +502,7 @@ export default function RoutineScreen() {
         </View>
       </View>
 
+      <SecondaryButton label="Explore every product and category" onPress={()=>router.push('/directory')}/>
       {totalCap !== null ? <InfoCard title="Estimated new spending" body={`${(spend / 100).toFixed(2)} of your ${totalCap / 100} total budget. Each new product counts once, including shopping picks. Excludes tax and delivery.`} /> : null}
       <InfoCard
         title="Your price preference"

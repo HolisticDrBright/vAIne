@@ -1,7 +1,18 @@
 import { catalogEntrySchema, type CatalogEntry } from '../domain/catalog/catalogEntry';
 import review from './formulaReview.json';
 
-// This queue has no effect on the production catalog. Recheck exact formulas before release.
+import approved from './ownerReviewDecember.json';
+
+// Owner approved these three US records on December 15, 2026. Changes require review.
+export function approvedAddition<T extends {productId:string}>(raw:T):CatalogEntry|null {
+  const item=queue.find(q=>q.id===raw.productId);
+  if(!item) return null;
+  const pinned=approved[item.id];
+  if(JSON.stringify(raw)!==JSON.stringify(pinned.row) ||
+     JSON.stringify(review.records[item.id])!==JSON.stringify(pinned.formula)) return null;
+  return stagedCandidate(catalogEntrySchema.parse({...raw,keyIngredients:pinned.formula.ingredients}));
+}
+
 export const queue = [
   { id:'epicutis-lipid-serum', title:'Lipid Serum', price:25000, slot:'support',
     page:'https://epicutis.com/products/lipid-serum', caution:'Check the current bottle and directions.' },
@@ -11,7 +22,7 @@ export const queue = [
     page:'https://www.oneskin.co/products/os-01-face-spf', caution:'Untinted only. Check Drug Facts on your package for directions and warnings.' },
 ] as const;
 
-export function stagedCandidate(row:CatalogEntry):CatalogEntry|null {
+function stagedCandidate(row:CatalogEntry):CatalogEntry|null {
   const item=queue.find(q=>q.id===row.productId);
   if (!item || !row.active || row.market!=='US' || row.currencyCode!=='USD' ||
     row.catalogState!=='research_only' || row.productKind!=='single' || row.evidenceReviewStatus!=='pending' ||

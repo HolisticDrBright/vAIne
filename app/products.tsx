@@ -76,7 +76,7 @@ function statusBody(status: MatchStatus): string {
     case 'match': return `Matched on: ${status.tags.map(describeTag).join(', ')}.`;
     case 'over_budget': return `Would match on ${status.tags.map(describeTag).join(', ')}, but is above your per-product budget.`;
     case 'currency_mismatch': return `Would match on ${status.tags.map(describeTag).join(', ')}, but its ${status.currencyCode} price is not compared with a USD budget. Choose no price limit to include it.`;
-    case 'no_goal_match': return 'Does not address an appearance goal from this check-in.';
+    case 'no_goal_match': return 'Optional category choice. No matching concern in this check-in.';
     case 'excluded': return status.reasons.map((reason) => reasonCopy[reason]).join(' · ');
   }
 }

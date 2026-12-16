@@ -1,0 +1,244 @@
+{
+  "epicutis-lipid-serum": {
+    "row": {
+      "schemaVersion": "catalog_entry_v1",
+      "productId": "epicutis-lipid-serum",
+      "brand": "Epicutis",
+      "productName": "Lipid Serum",
+      "category": "Other Verified / To Expand",
+      "productKind": "single",
+      "routineSlot": "support",
+      "keyIngredients": [
+        "TSC positioning"
+      ],
+      "skinConcernTags": [
+        "appearance.hydration_look_low",
+        "appearance.visible_redness"
+      ],
+      "skinTypeCompatibility": [
+        "unknown"
+      ],
+      "sensitivityCaution": null,
+      "pregnancyNursingStatus": "not_reviewed",
+      "allergyCautions": [],
+      "fragranceStatus": "unknown",
+      "crueltyFreeStatus": "unknown",
+      "veganStatus": "unknown",
+      "approximatePriceCents": null,
+      "currencyCode": "USD",
+      "priceVerifiedAtIso": null,
+      "affiliate": null,
+      "nonAffiliateFallbackUrl": "https://www.epicutis.com",
+      "market": "US",
+      "availabilityStatus": "unknown",
+      "source": "reviewed_research",
+      "lastReviewedAtIso": "2026-09-05T00:00:00.000Z",
+      "evidenceReviewStatus": "pending",
+      "catalogState": "research_only",
+      "blocker": "Needs product-page verification before app launch. | SITE UNREACHABLE 2026-09-04: brand site timed out (likely bot protection). Needs a browser-based fetch to capture label data.",
+      "active": true,
+      "sourceNotes": {
+        "sourceFile": "Longevity_Skincare_AI_Product_Database_v2_fill_template.xlsx",
+        "sourceRow": 73,
+        "priority": 2,
+        "verificationLevel": "Needs product-page verification before app launch",
+        "findings": "Redness, barrier, inflammation",
+        "bestFor": "Depends on product",
+        "whenToUse": "Per label",
+        "caution": "Verify contraindications and ingredient list before recommendation",
+        "recommendationLogic": "Use only when category matches skin finding and product is in verified DB",
+        "notes": "Added as secondary expansion brand/product; confirm exact ingredient panel before using in production.",
+        "pregnancyProvisional": "Not reviewed",
+        "fillPriority": "4"
+      }
+    },
+    "formula": {
+      "source": "Brand",
+      "url": "https://epicutis.com/products/lipid-serum",
+      "note": "",
+      "ingredients": [
+        "Water",
+        "Propanediol",
+        "Pentylene Glycol",
+        "Glycerin",
+        "Sodium Hyaluronate",
+        "Disodium Tetramethylhexadecenyl Succinoyl Cysteine",
+        "Sodium Phytate",
+        "Citric Acid"
+      ]
+    }
+  },
+  "the-ordinary-niacinamide-10-pct-plus-zinc-1-pct": {
+    "row": {
+      "schemaVersion": "catalog_entry_v1",
+      "productId": "the-ordinary-niacinamide-10-pct-plus-zinc-1-pct",
+      "brand": "The Ordinary",
+      "productName": "Niacinamide 10% + Zinc 1%",
+      "category": "Budget tier",
+      "productKind": "single",
+      "routineSlot": null,
+      "keyIngredients": [
+        "Niacinamide 10%"
+      ],
+      "skinConcernTags": [
+        "appearance.pore_visibility_high",
+        "appearance.oiliness_visible",
+        "appearance.texture_irregular"
+      ],
+      "skinTypeCompatibility": [
+        "unknown"
+      ],
+      "sensitivityCaution": null,
+      "pregnancyNursingStatus": "not_reviewed",
+      "allergyCautions": [],
+      "fragranceStatus": "unknown",
+      "crueltyFreeStatus": "unknown",
+      "veganStatus": "unknown",
+      "approximatePriceCents": 600,
+      "currencyCode": "USD",
+      "priceVerifiedAtIso": "2026-08-06T00:00:00.000Z",
+      "affiliate": null,
+      "nonAffiliateFallbackUrl": null,
+      "market": "US",
+      "availabilityStatus": "unknown",
+      "source": "reviewed_research",
+      "lastReviewedAtIso": "2026-09-05T00:00:00.000Z",
+      "evidenceReviewStatus": "pending",
+      "catalogState": "research_only",
+      "blocker": "Research only: needs identity, safety, and catalog review before it can be offered.",
+      "active": true,
+      "sourceNotes": {
+        "sourceFile": "vaine-affiliate-catalog.xlsx",
+        "sourceRow": 2,
+        "priority": null,
+        "verificationLevel": "Affiliate research catalog (approximate US retail price, August 2026)",
+        "findings": "Pores / oil, texture",
+        "bestFor": null,
+        "whenToUse": null,
+        "caution": null,
+        "recommendationLogic": "Calms shine and makes pores look smaller. Niacinamide is one of the best-studied ingredients in skincare and suits almost everyone.",
+        "notes": null,
+        "pregnancyProvisional": null,
+        "fillPriority": null
+      }
+    },
+    "formula": {
+      "source": "Brand",
+      "url": "https://theordinary.com/en-us/niacinamide-10-zinc-1-serum-100436.html",
+      "note": "",
+      "ingredients": [
+        "Aqua (Water)",
+        "Niacinamide",
+        "Pentylene Glycol",
+        "Zinc PCA",
+        "Dimethyl Isosorbide",
+        "Tamarindus Indica Seed Gum",
+        "Xanthan Gum",
+        "Isoceteth-20",
+        "Ethoxydiglycol",
+        "Phenoxyethanol",
+        "Chlorphenesin"
+      ]
+    }
+  },
+  "oneskin-os-01-shield-spf-30": {
+    "row": {
+      "schemaVersion": "catalog_entry_v1",
+      "productId": "oneskin-os-01-shield-spf-30",
+      "brand": "OneSkin",
+      "productName": "OS-01 SHIELD SPF 30",
+      "category": "Premium tier",
+      "productKind": "single",
+      "routineSlot": "protect",
+      "keyIngredients": [
+        "Mineral SPF",
+        "OS-01"
+      ],
+      "skinConcernTags": [
+        "appearance.fine_lines_visible",
+        "appearance.sun_exposure_signs_visible"
+      ],
+      "skinTypeCompatibility": [
+        "unknown"
+      ],
+      "sensitivityCaution": null,
+      "pregnancyNursingStatus": "not_reviewed",
+      "allergyCautions": [],
+      "fragranceStatus": "unknown",
+      "crueltyFreeStatus": "unknown",
+      "veganStatus": "unknown",
+      "approximatePriceCents": 5000,
+      "currencyCode": "USD",
+      "priceVerifiedAtIso": "2026-08-06T00:00:00.000Z",
+      "affiliate": null,
+      "nonAffiliateFallbackUrl": null,
+      "market": "US",
+      "availabilityStatus": "unknown",
+      "source": "reviewed_research",
+      "lastReviewedAtIso": "2026-09-05T00:00:00.000Z",
+      "evidenceReviewStatus": "pending",
+      "catalogState": "research_only",
+      "blocker": "Research only: needs identity, safety, and catalog review before it can be offered.",
+      "active": true,
+      "sourceNotes": {
+        "sourceFile": "vaine-affiliate-catalog.xlsx",
+        "sourceRow": 33,
+        "priority": null,
+        "verificationLevel": "Affiliate research catalog (approximate US retail price, August 2026)",
+        "findings": "SPF, aging",
+        "bestFor": null,
+        "whenToUse": null,
+        "caution": null,
+        "recommendationLogic": "Sunscreen with the OS-01 peptide included. The premium rung of the SPF ladder.",
+        "notes": null,
+        "pregnancyProvisional": null,
+        "fillPriority": null
+      }
+    },
+    "formula": {
+      "source": "DailyMed",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=02f9c859-8d7d-5146-e063-6394a90a57b5",
+      "note": "Untinted version only.",
+      "ingredients": [
+        "Zinc Oxide 17.5%",
+        "Water(aqua)",
+        "Caprylic/Capric Triglyceride",
+        "Glycerin",
+        "Methyl Dihydroabietate",
+        "Cetearyl Alcohol",
+        "Cetyl Palmitate",
+        "Coco-Glucoside",
+        "Caprylyl/Capryl Glucoside",
+        "Sorbitan Palmitate",
+        "Sorbitan Olivate",
+        "Butyrospermum Parkii (Shea) Nut Extract",
+        "Ethyl Ferulate",
+        "Bisabolol",
+        "Allantoin",
+        "Hydrolyzed Jojoba Esters",
+        "Acacia Senegal Gum",
+        "Polyhydroxystearic Acid",
+        "Polyglyceryl-3 Polyricinoleate",
+        "Isostearic Acid",
+        "Lecithin",
+        "Tocopheryl Acetate",
+        "Tetrahexyldecyl Ascorbate",
+        "Decapeptide-52",
+        "Oryza Sativa (rice) Starch",
+        "Camellia Sinensis Leaf Extract",
+        "Euterpe Oleracea Fruit Extract",
+        "Caesalpinia Spinosa Fruit Pod Extract",
+        "Helianthus Annuus (Sunflower) Sprout Extract",
+        "Caprylyl Glycol",
+        "Ethylhexylglycerin",
+        "Hexylene Glycol",
+        "Xanthan Gum",
+        "Sodium Phytate",
+        "Propylene Glycol",
+        "Phenoxyethanol",
+        "sodium Benzoate",
+        "Potassium Sorbate"
+      ]
+    }
+  }
+}

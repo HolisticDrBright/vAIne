@@ -1,3 +1,4 @@
+import { approvedAddition } from './reviewQueue';
 import formulaReview from './formulaReview.json';
 import priceReview from './catalogPrices.json';
 import generatedEntries from './consumerCatalog.generated.json';
@@ -21,6 +22,8 @@ import { commercialBrandOverrides, commercialCatalogOverrides } from './commerci
  * docs/consumer-catalog.md for the format and the import workflow.
  */
 export const consumerCatalogEntries: readonly unknown[] = generatedEntries.map((raw) => {
+  const addition = approvedAddition(raw);
+  if (addition) return addition;
   // Exact SKU matches only. Formula evidence cannot approve or unblock a product.
   // Keep existing AU lists and their reviewed spelling intact.
   const formula = (formulaReview.records as Record<string, { ingredients: string[] }>)[raw.productId];

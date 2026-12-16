@@ -109,21 +109,19 @@ describe('imported Longevity Skincare product database', () => {
     expect(bioShield?.entry.blocker).toMatch(/Drug Facts/);
     const device = resolved.blocked.find(({ entry }) => entry.brand === 'ZIIP');
     expect(device?.reasons).toContain('out_of_scope');
-    // Affiliate research rows are listed with their price but never offered.
-    const ordinary = resolved.blocked.find(({ entry }) => entry.brand === 'The Ordinary');
-    expect(ordinary?.entry.approximatePriceCents).toBe(600);
-    expect(ordinary?.entry.catalogState).toBe('research_only');
-    expect(resolved.products.every((product) => product.brandName !== 'The Ordinary')).toBe(true);
+    expect(resolved.products.filter(p=>p.brandName==='The Ordinary').map(p=>p.id))
+      .toEqual(['the-ordinary-niacinamide-10-pct-plus-zinc-1-pct']);
+    expect(resolved.blocked.some(({entry})=>entry.brand==='The Ordinary')).toBe(true);
     // Bundles, travel sizes, body care, devices, and supplements are listed but never placed in a step.
     expect(resolved.outsideRoutine.length).toBeGreaterThan(20);
     expect(resolved.products.every((product) => product.catalogSource === 'reviewed_research')).toBe(true);
     expect(resolved.products.some((product) => product.brandName === 'vAIne Demo')).toBe(false);
   });
 
-  test('keeps owner approval scoped to the 59 selected records', () => {
+  test('keeps owner approval scoped to the original 59 and three reviewed additions', () => {
     const rows=consumerCatalogEntries.map(row=>catalogEntrySchema.parse(row));
     const approved=rows.filter(row=>row.catalogState==='catalog_approved');
-    expect(approved).toHaveLength(59);
+    expect(approved).toHaveLength(62);
     expect(approved.every(row=>!row.blocker && row.evidenceReviewStatus==='approved')).toBe(true);
     expect(rows.filter(row=>row.catalogState==='blocked')).toHaveLength(7);
     expect(rows.filter(row=>row.catalogState==='out_of_scope')).toHaveLength(4);
@@ -135,9 +133,9 @@ describe('imported Longevity Skincare product database', () => {
     const named = [...routine.am, ...routine.pm].filter((step) => step.product);
     expect(named.length).toBeGreaterThanOrEqual(4);
     expect(routine.am.find((step) => step.slot === 'cleanse')?.product?.brandName).toBeDefined();
-    // Both sunscreens on the list are blocked pending Drug Facts panels, so protection stays category-level.
+    // The approved $56 sunscreen exceeds the $50 ceiling.
     expect(routine.am.find((step) => step.slot === 'protect')?.product).toBeNull();
-    expect(routine.am.find((step) => step.slot === 'protect')?.noProductReason).toBe('no_products_in_slot');
+    expect(routine.am.find((step) => step.slot === 'protect')?.noProductReason).toBe('over_budget');
     expect(named.every((step) => step.product?.catalogState === 'catalog_approved')).toBe(true);
     // Prices captured from the brand pages are verified, so the $50 ceiling applies and is shown.
     expect(routine.pricesUnverified).toBe(false);
@@ -173,16 +171,15 @@ describe('imported Longevity Skincare product database', () => {
     expect(pregnant.am[0].noProductReason).toBe('safety_excluded');
   });
 
-  test('the everyday product types are all represented except sunscreen, which the list has not cleared yet', () => {
+  test('everyday product types include approved sunscreen', () => {
     const catalog = resolveRoutineCatalog(consumerCatalogEntries, approvedPrototypeCatalog, NOW);
     const typed = new Set(catalog.products.flatMap((product) => product.productTypes ?? []));
     for (const type of ['cleanser', 'exfoliant', 'moisturizer', 'wrinkle_treatment', 'serum', 'brightening', 'eye_care', 'mask', 'toner_mist', 'face_oil']) {
       expect(typed.has(type as never), type).toBe(true);
     }
-    // No sunscreen has cleared review yet, so a sunscreen interest reports
-    // "no products of this type" rather than guessing.
-    const routine = buildSyntheticRoutine(syntheticSkinAnalysis, { ...standardIntake, productInterests: ['sunscreen'] }, catalog.products);
-    expect(routine.interestPicks[0]).toEqual(expect.objectContaining({ product: null, noProductReason: 'no_products_of_type' }));
+    expect(typed.has('sunscreen')).toBe(true);
+    const routine=buildSyntheticRoutine(syntheticSkinAnalysis,{...standardIntake,budgetPreference:'no_limit',productInterests:['sunscreen']},catalog.products);
+    expect(routine.interestPicks[0]?.product?.id).toBe('oneskin-os-01-shield-spf-30');
   });
 
   test('sunscreen previews are browse-only', () => {
@@ -195,7 +192,7 @@ describe('imported Longevity Skincare product database', () => {
     const routine = buildSyntheticRoutine(syntheticSkinAnalysis, { ...standardIntake, productInterests: ['sunscreen'] }, catalog.products);
     const protect = routine.am.find((step) => step.slot === 'protect');
     expect(protect?.product).toBeNull();
-    expect(protect?.noProductReason).toBe('held_back_for_review');
+    expect(protect?.noProductReason).toBe('over_budget');
     expect(routine.interestPicks[0]?.product).toBeNull();
   });
 
@@ -212,8 +209,8 @@ describe('imported Longevity Skincare product database', () => {
   test('December list prices expire independently of catalog approval',()=>{
     const live=resolveRoutineCatalog(consumerCatalogEntries,approvedPrototypeCatalog,'2026-12-15T12:00:00Z');
     const approved=live.products.filter(p=>p.catalogState==='catalog_approved');
-    expect(approved).toHaveLength(23);
-    expect(approved.filter(p=>p.listPriceCents!==null)).toHaveLength(22);
+    expect(approved).toHaveLength(26);
+    expect(approved.filter(p=>p.listPriceCents!==null)).toHaveLength(25);
     expect(approved.find(p=>p.id==='alitura-the-pearl-cleanser')?.listPriceCents).toBe(5500);
     expect(approved.every(p=>p.exclusionFlags.includes('pregnancy_exclude'))).toBe(true);
   });

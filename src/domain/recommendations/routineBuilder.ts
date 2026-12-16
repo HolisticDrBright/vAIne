@@ -553,7 +553,21 @@ export function buildSyntheticRoutine(
   const decisions = options.decisions ?? emptyProductDecisions;
   const notForMe = new Set(decisions.notForMe);
   const score = (p:ProductCandidate,t:readonly SkinObservationTag[])=>relevance(analysis,t,p,options.trend);
-  const rankedAll = rankEligibleProducts(catalog, profile, requestedTags, maxPriceCents, priceTieBreaker,'USD',{relevance:score});
+  const broad = rankEligibleProducts(catalog, profile, requestedTags, maxPriceCents, priceTieBreaker,'USD',
+    {relevance:score,requireGoalMatch:false});
+  // Broaden by explicit choice or a missing basic step. Keep goal matches first.
+  const matches = broad.filter(x=>x.eligibility.matchedTags.length);
+  const extras = broad.filter(({product:p,eligibility})=>{
+    if (eligibility.matchedTags.length) return false;
+    if (decisions.inProtocol.includes(p.id)) return true;
+    if (p.catalogState!=='catalog_approved' || analysis.professionalReview.recommended) return false;
+    if (matches.some(m=>m.product.routineSlot===p.routineSlot && !notForMe.has(m.product.id))) return false;
+    if (p.routineSlot==='protect') return true;
+    if (p.routineSlot!=='cleanse' && p.routineSlot!=='hydrate') return false;
+    return !p.activeFamilies.some(f=>['retinoid','exfoliating-acid'].includes(f)) &&
+      !/scrub|peel|exfoliat|eye|lip |toner|mist/i.test(p.productName);
+  });
+  const rankedAll = [...matches,...extras];
   const ranked = rankedAll.filter(({ product }) => !notForMe.has(product.id));
   const setAsideCount = rankedAll.length - ranked.length;
   const productCount = intake.routineProductCount ?? 4;
@@ -965,7 +979,7 @@ export type AlternativeTarget =
   | { kind: 'role'; role: SelectionRole }
   | { kind: 'interest'; interest: ProductType };
 
-export const MAX_ALTERNATIVES = 8;
+
 
 /**
  * Other listed products the person could use for a step or a shopping pick:
@@ -1006,7 +1020,7 @@ export function alternativeProductsFor(
       && (target.kind === 'role' ? matchesRole(product, target.role) : Boolean(product.productTypes?.includes(target.interest)))
     ))
     .filter(({product})=>!compareAgainst.some(other=>pairingRisk(product,other)))
-    .slice(0, options.limit ?? MAX_ALTERNATIVES)
+    .slice(0, options.limit ?? catalog.length)
     .map(({ product, eligibility }) => ({
       product,
       matchedTags: eligibility.matchedTags,

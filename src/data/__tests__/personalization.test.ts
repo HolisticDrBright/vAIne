@@ -1,7 +1,7 @@
 import {test,expect} from 'vitest';
 import {directory} from '../directory';
 import {consumerCatalogEntries} from '../consumerCatalog';
-import {queue,stagedCandidate} from '../reviewQueue';
+import {queue,approvedAddition} from '../reviewQueue';
 import {syntheticSkinAnalysis as photo} from '../syntheticAnalysis';
 import {catalogEntrySchema} from '../../domain/catalog/catalogEntry';
 import {resolveRoutineCatalog} from '../../domain/catalog/catalogResolver';
@@ -14,16 +14,22 @@ const intake:RoutineSafetyIntake={budgetPreference:'no_limit',sensitivityPrefere
   pregnancyOrNursing:'no',recentProcedure:'no',knownAllergyOrReaction:'no',currentStrongActives:'no',
   avoidFragrance:false,routineProductCount:4};
 const rows=consumerCatalogEntries.map(r=>catalogEntrySchema.parse(r));
-const proposed=rows.map(r=>stagedCandidate(r)??r);
-const pool=resolveRoutineCatalog(proposed,[],now).products;
+
+const pool=resolveRoutineCatalog(rows,[],now).products;
 test('directory includes each record exactly once without exposing purchase links in the view',()=>{
   expect(new Set(directory(now).map(r=>r.row.productId)).size).toBe(rows.length);
   expect(directory(now,'zinc oxide').length).toBeGreaterThan(0);
   expect(directory(now,'','On hold').length).toBeGreaterThan(0);
   expect(directory(now,'','Routine').every(r=>r.row.catalogState==='catalog_approved')).toBe(true);
 });
-test('staged US products can be matched under exact identity and price constraints',()=>{
+test('owner-approved US products can be matched under exact identity and price constraints',()=>{
   expect(pool.filter(p=>queue.some(q=>q.id===p.id))).toHaveLength(3);
+  for(const item of queue){
+    const row=rows.find(r=>r.productId===item.id)!;
+    expect(row.affiliate).toBeNull();
+    expect(row.approximatePriceCents).toBe(item.price);
+    expect(approvedAddition({...row,productName:'Different formula'})).toBeNull();
+  }
   const sunscreen=(answers:RoutineSafetyIntake)=>buildSyntheticRoutine(photo,answers,pool).am.find(s=>s.slot==='protect')?.product;
   expect(sunscreen(intake)?.id).toBe('oneskin-os-01-shield-spf-30');
   expect(sunscreen({...intake,budgetPreference:'up_to_50'})).toBeNull();
@@ -73,4 +79,21 @@ test('the mist can appear as a toner but still respects fragrance exclusions',()
     {am:[],pm:[]},{kind:'role',role:'toner'}).map(x=>x.product.id);
   expect(options(false)).toContain(id);
   expect(options(true)).not.toContain(id);
+});
+
+test('each reviewed facial item can be prioritized without a photo tag, without lifting exclusions',()=>{
+  const neutral={...photo,observationTags:[],routineGoals:[],tagConfidence:{}};
+  const catalog=resolveRoutineCatalog(rows,[],now).products.filter(p=>p.catalogState==='catalog_approved');
+  expect(catalog).toHaveLength(26);
+  for(const item of catalog) {
+    const plan=buildSyntheticRoutine(neutral,intake,catalog,{decisions:{inProtocol:[item.id],notForMe:[]}});
+    expect([...plan.am,...plan.pm].some(step=>step.product?.id===item.id),item.id).toBe(true);
+  }
+  const ordinary=queue[1].id;
+  const hidden=buildSyntheticRoutine(neutral,{...intake,avoidIngredients:['niacinamide']},catalog,
+    {decisions:{inProtocol:[ordinary],notForMe:[]}});
+  expect([...hidden.am,...hidden.pm].some(step=>step.product?.id===ordinary)).toBe(false);
+  const basic=buildSyntheticRoutine(neutral,intake,catalog);
+  expect(basic.am.find(s=>s.slot==='protect')?.product?.id).toBe(queue[2].id);
+  expect([...basic.am,...basic.pm].some(s=>s.slot==='support' && s.product)).toBe(false);
 });

@@ -45,6 +45,6 @@ export function explainPlan(input:string, previous:string, profile:LocalProfile,
   const relevant=[...new Set(factors.flatMap(s=>s.ingredient?[s.ingredient]:[]))];
   const tags=step.matchedTags.map(t=>t.replace(/^appearance\./,'').replaceAll('_',' '));
   return title+(zones.length?'Related areas · '+zones.join(', ')+'\n':'')+
-    (relevant.length?'Ingredient matches · '+relevant.join(', ')+'\n':'')+step.instruction+'\n'+(tags.length?'Matched observations · '+tags.join(', '):'This is a foundation step in your plan.')+
+    (relevant.length?'Ingredient matches · '+relevant.join(', ')+'\n':'')+step.instruction+'\n'+(tags.length?'Matched observations · '+tags.join(', '):'This is a category or personal choice without a direct photo match.')+
     (profile.shelf?.some(s=>s.productId===item.id)?' Already on your shelf.':'')+' Affiliate payments do not determine this match.';
 }

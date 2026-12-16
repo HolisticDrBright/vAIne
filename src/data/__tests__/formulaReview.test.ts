@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import {queue} from '../reviewQueue';
 import review from '../formulaReview.json';
 import generated from '../consumerCatalog.generated.json';
 import { consumerCatalogEntries } from '../consumerCatalog';
@@ -11,7 +12,7 @@ test('formula sources resolve to exact catalog IDs and preserve commercial gates
     const row = rows.find(item => item.productId === id)!;
     expect(record.url).toMatch(/^https:\/\//);
     expect(record.ingredients.every(x => x.trim() && !/NOT_PUBLISHED|https:|†/.test(x))).toBe(true);
-    expect(row.catalogState).toBe(source.catalogState);
+    expect(row.catalogState).toBe(queue.some(q=>q.id===id)?'catalog_approved':source.catalogState);
     expect(row.active).toBe(source.active);
     if (source.market === 'US') expect(row.keyIngredients).toEqual(record.ingredients);
   }
