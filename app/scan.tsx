@@ -1,3 +1,4 @@
+import { explainLabel } from '@/domain/profile/studio';
 import { colors } from '@/theme';
 import { useRef, useState } from 'react';
 import { Platform, Text, TextInput } from 'react-native';
@@ -138,6 +139,9 @@ export default function Scan() {
           }
         />
       )}
+      {!!label.trim() && explainLabel(label, catalog.source==='reviewed_catalog'
+        ? catalog.products.filter(p=>profile.shelf?.some(s=>s.productId===p.id)).flatMap(p=>p.ingredients).join(', ') : '')
+        .map(note=><InfoCard key={note} title="Label and cabinet" body={note}/>)}
       {matches.map((p) => (
         <SecondaryButton
           key={p.id}

@@ -179,7 +179,7 @@ function RoutineIntakeForm() {
       budgetPreference,
       totalBudget,
       routineProductCount,
-      avoidIngredients: knownAllergyOrReaction === 'yes' ? parseIngredientList(avoidIngredientsText) : [],
+      avoidIngredients: parseIngredientList(avoidIngredientsText),
       currentActiveFamilies: currentStrongActives === 'yes' ? activeFamilies : [],
       // In auto mode the list is derived per check-in, so nothing stale is kept.
       productInterests: productInterestMode === 'auto' ? [] : productInterests,
@@ -309,8 +309,7 @@ function RoutineIntakeForm() {
         options={answerOptions}
         onSelect={setKnownAllergyOrReaction}
       />
-      {knownAllergyOrReaction === 'yes' ? (
-        <View style={styles.question}>
+      <View style={styles.question}>
           <Text style={styles.questionTitle}>Ingredients to avoid</Text>
           <Text style={styles.questionBody}>Separate names with commas, for example “lanolin, fragrance, cocamidopropyl betaine”. Products listing any of them are excluded.</Text>
           <TextInput
@@ -327,10 +326,9 @@ function RoutineIntakeForm() {
           <Text style={styles.inputHint}>
             {parseIngredientList(avoidIngredientsText).length
               ? `${parseIngredientList(avoidIngredientsText).length} ingredient${parseIngredientList(avoidIngredientsText).length === 1 ? '' : 's'} will be excluded.`
-              : 'No ingredients named yet, so named products stay hidden.'}
+              : knownAllergyOrReaction === 'yes' ? 'Name ingredients to see product matches.' : 'Optional personal exclusions.'}
           </Text>
         </View>
-      ) : null}
       <ChoiceQuestion
         title="Using a retinoid, exfoliating acid, or other strong active?"
         body="Tell us which families you already use and the routine skips products in the same family instead of pausing support entirely."

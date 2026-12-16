@@ -8,6 +8,7 @@ export default function Skin() {
   const { demoReason, route } = useAnalysisRuntime();
   return (
     <Screen title="My skin" back>
+      <SecondaryButton label="Skin longevity and monthly review" onPress={()=>router.push('/longevity')}/>
       {analysis.result && (
         <>
           <InfoCard

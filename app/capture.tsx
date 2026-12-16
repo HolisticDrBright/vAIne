@@ -357,6 +357,8 @@ export default function CaptureScreen() {
 
   return (
       <Screen title={currentAngle ? 'Capture guide' : 'Close-up guide'} back>
+        {currentAngle === 'front' && <InfoCard title="Match your progress photos"
+          body="Use the same room and time of day. Face a window in indirect light with no bright light behind you. Keep the lens at eye level, center your chin and forehead inside the guide and relax your expression. Repeat with the same distance, bare skin and no filters." />}
       <Text style={styles.step}>
         {currentAngle
           ? `${session.captures.length + 1} OF ${REQUIRED_CAPTURE_ANGLES.length}`

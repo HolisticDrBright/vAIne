@@ -316,7 +316,7 @@ export function buildSafetyProfile(intake: RoutineSafetyIntake): SafetyProfile {
     sensitivityPreference: intake.sensitivityPreference,
     avoidFragrance: intake.avoidFragrance,
     avoidEssentialOils: intake.sensitivityPreference === 'sensitive',
-    allergies: intake.knownAllergyOrReaction === 'yes' ? intake.avoidIngredients ?? [] : [],
+    allergies: intake.avoidIngredients ?? [],
     currentActiveFamilies: intake.currentStrongActives === 'yes' ? intake.currentActiveFamilies ?? [] : [],
   };
 }

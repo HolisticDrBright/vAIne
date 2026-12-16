@@ -142,6 +142,7 @@ export default function OverviewScreen() {
 
       <InfoCard title="What can change this view" body={result.limitations[0]} tone="lilac" />
       <PrimaryButton label="Explore facial zones" onPress={() => router.push('/zones')} />
+      <SecondaryButton label="Save scores and review changes" onPress={() => router.push('/longevity')} />
       <SecondaryButton label={routineProfile ? 'Open today’s routine' : 'Build today’s routine'} onPress={() => router.push(routineProfile ? '/routine' : '/routine-intake')} />
       <LegalNote />
     </Screen>

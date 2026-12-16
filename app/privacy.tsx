@@ -132,7 +132,7 @@ export default function PrivacyScreen() {
       </View>
       <InfoCard
         title="Deletion is immediate"
-        body="Delete this profile’s local data to remove temporary check-in photos (including optional close-ups), any saved baseline photos, in-memory face-alignment geometry, the remembered check-in result, your saved routine answers, and your product choices. An account, if you have one, is separate and is deleted from the account screen."
+        body="Delete this profile’s local data to remove temporary check-in photos (including optional close-ups), any saved baseline photos, in-memory face-alignment geometry, the remembered check-in result, your saved score history, cabinet, routine answers, and your product choices. An account, if you have one, is separate and is deleted from the account screen."
         tone="green"
       />
       <SecondaryButton

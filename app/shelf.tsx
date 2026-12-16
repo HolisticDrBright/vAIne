@@ -3,7 +3,9 @@ import { router } from 'expo-router';
 import { ShelfDetails } from '@/components/ShelfDetails';
 import { auditShelf } from '@/domain/profile/coach';
 import { useMemo, useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { explainLabel } from '@/domain/profile/studio';
+import { overlaps } from '@/domain/recommendations/eligibility';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { InfoCard, Screen, SecondaryButton } from '@/components/AppChrome';
 import { getRoutineCatalog } from '@/data/routineCatalog';
 import { recordEvent, type LocalProfile } from '@/domain/profile/localProfile';
@@ -24,6 +26,22 @@ export default function ShelfScreen() {
   const [slot, setSlot] = useState<ShelfItem['slot']>('cleanse');
   const catalog = useMemo(() => getRoutineCatalog(), []);
   const shelf = profile.shelf ?? [];
+  const periods = ['AM','PM','Both','Occasional'] as const;
+  const [filter,setFilter] = useState<'All'|'AM'|'PM'|'Occasional'|'Unsorted'>('All');
+  const visible = shelf.filter(item => filter==='All' || (filter==='Unsorted' ? !item.period :
+    item.period===filter || (item.period==='Both' && filter!=='Occasional')));
+  const known = catalog.source==='reviewed_catalog' ? catalog.products : [];
+  const ingredients = (id:string|null) => known.find(p=>p.id===id)?.ingredients ?? [];
+  function intelligence(item:ShelfItem) {
+    const list = ingredients(item.productId);
+    if (!list.length) return 'No recorded ingredients. Photograph the label to check it.';
+    const others = shelf.filter(s=>s.name!==item.name && !(s.period==='AM' && item.period==='PM') &&
+      !(s.period==='PM' && item.period==='AM')).flatMap(s=>ingredients(s.productId));
+    const avoid = profile.routineIntake?.avoidIngredients.filter(a=>overlaps([a],list)) ?? [];
+    return [...(avoid.length ? ['Matches your exclusions · '+avoid.join(', ')] : []),
+      ...explainLabel(list.join(', '),others.join(', ')), 'Recorded ingredients · '+list.join(', '),
+      'Records may be partial. Confirm the package before use.'].join('\n\n');
+  }
   const audit = auditShelf(shelf, catalog.products);
   const name = query.trim();
   const valid = name.length > 0 && !/(?:https?:|file:|data:image|base64|"uri")/i.test(name);
@@ -43,12 +61,12 @@ export default function ShelfScreen() {
     setQuery('');
   };
   return (
-    <Screen title="My shelf" back>
+    <Screen title="Skincare cabinet" back>
       <InfoCard
         title="Use what you own"
         body="Search for a product or enter its name and category. Eligible catalog matches get priority within a routine step. Manually entered formulas stay unverified."
       />
-      <SecondaryButton label="Scan products or paste ingredients" onPress={() => router.navigate('/scan')} />
+      <SecondaryButton label="Photograph products or check ingredients" onPress={() => router.navigate('/scan')} />
       {shelf.length > 0 && (
         <InfoCard
           title="Shelf coverage"
@@ -107,7 +125,16 @@ export default function ShelfScreen() {
         </>
       ) : null}
       {shelf.length === 0 ? <Text style={{color:colors.text}}>Your shelf is empty.</Text> : null}
-      {shelf.map((item) => (
+      <SecondaryButton label="Edit ingredient preferences" onPress={()=>router.navigate('/routine-intake')}/>
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:5}}>
+        {(['All','AM','PM','Occasional','Unsorted'] as const).map(f=>
+          <Pressable key={f} accessibilityRole="button" accessibilityState={{selected:filter===f}}
+            onPress={()=>setFilter(f)} style={{padding:13,borderRadius:18,backgroundColor:f===filter?colors.sageWash:colors.panel}}>
+            <Text style={{color:colors.text}}>{f}</Text>
+          </Pressable>)}
+      </View>
+      {!visible.length && !!shelf.length && <Text style={{color:colors.text}}>No items in this group yet. Choose All to assign products.</Text>}
+      {visible.map((item) => (
         <View key={item.name}>
           <InfoCard
             title={item.name}
@@ -115,6 +142,16 @@ export default function ShelfScreen() {
               categories[item.slot] + (item.productId ? ' · Catalog identity only' : ' · Unverified formula')
             }
           />
+          <Text style={{color:colors.text}}>My schedule · {item.period ?? 'Unsorted'}</Text>
+          <View style={{flexDirection:'row',flexWrap:'wrap',gap:4}}>
+            {periods.map(period=><Pressable key={period} accessibilityRole="button"
+              accessibilityState={{selected:item.period===period}}
+              onPress={()=>void updateProfile((current,at)=>({...current,updatedAtIso:at,
+                shelf:current.shelf?.map(s=>s.name===item.name?{...s,period:s.period===period?undefined:period}:s)}))}
+              style={{padding:14,borderRadius:16,backgroundColor:item.period===period?colors.sageWash:colors.panel}}>
+              <Text style={{color:colors.text}}>{period}</Text></Pressable>)}
+          </View>
+          <InfoCard title="Ingredient intelligence" body={intelligence(item)}/>
           <ShelfDetails item={item} product={catalog.products.find((p) => p.id === item.productId)} />
           <SecondaryButton
             label={'Remove ' + item.name}

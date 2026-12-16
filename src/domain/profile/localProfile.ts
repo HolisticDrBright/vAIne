@@ -102,7 +102,15 @@ export const localProfileSchema = z.object({
   uses: z.array(z.object({ day: z.string(), key: z.string().max(200), name: z.string().max(140) })).max(3000).optional(),
   program: z.object({ name: z.string(), start: z.string(), days: z.number().int().positive() }).optional(),
   experiment: z.object({ name: z.string(), start: z.string(), initial: z.string() }).optional(),
-  shelf: z.array(z.object({ name: z.string().trim().min(1).max(100), slot: z.enum(['cleanse','support','hydrate','protect','weekly']), productId: z.string().nullable(), barcode: z.string().regex(/^\d{8,14}$/).optional(), opened: z.string().optional(), duration: z.number().positive().optional(), cost: z.number().nonnegative().optional(), expires: z.string().optional() })).max(100).optional(),
+  readings: z.array(z.object({
+    at: z.string().datetime({ offset: true }),
+    model: z.string(), prompt: z.string(),
+    scores: z.object({
+      overall: z.number(), hydrationLook: z.number(), textureLook: z.number(),
+      toneEvennessLook: z.number(), radianceLook: z.number(), poreVisibilityLook: z.number(),
+    }).strict(),
+  }).strict()).max(60).optional(),
+  shelf: z.array(z.object({ period: z.enum(['AM','PM','Both','Occasional']).optional(), name: z.string().trim().min(1).max(100), slot: z.enum(['cleanse','support','hydrate','protect','weekly']), productId: z.string().nullable(), barcode: z.string().regex(/^\d{8,14}$/).optional(), opened: z.string().optional(), duration: z.number().positive().optional(), cost: z.number().nonnegative().optional(), expires: z.string().optional() })).max(100).optional(),
   timeline: z.array(z.object({ at: z.string(), text: z.string().max(240) })).max(120).optional(),
   version: z.literal(LOCAL_PROFILE_VERSION),
   updatedAtIso: z.string(),
@@ -147,7 +155,7 @@ export function parseLocalProfile(input: unknown): LocalProfile | null {
 }
 
 export function isProfileEmpty(profile: LocalProfile): boolean {
-  return !profile.program && !profile.experiment && !profile.uses?.length && !profile.shelf?.length && !profile.timeline?.length && profile.routineIntake === null
+  return !profile.readings?.length && !profile.program && !profile.experiment && !profile.uses?.length && !profile.shelf?.length && !profile.timeline?.length && profile.routineIntake === null
     && profile.lastCheckIn === null
     && profile.consentDefaults === null
     && profile.reminder === null
@@ -207,7 +215,7 @@ export function withLastCheckIn(
   // Re-validate through the photo-free schema so a record can only be
   // remembered in the allow-listed shape.
   const lastCheckIn = record ? rememberedAnalysisRecordSchema.parse(record) : null;
-  const updated = { ...profile, lastCheckIn, updatedAtIso: nowIso };
+  const updated = { ...profile, ...(!lastCheckIn ? { readings: undefined } : {}), lastCheckIn, updatedAtIso: nowIso };
   return lastCheckIn?.mode === 'live' && lastCheckIn.analysisId !== profile.lastCheckIn?.analysisId
     ? recordEvent(updated, nowIso, 'Completed a skin check-in') : updated;
 }

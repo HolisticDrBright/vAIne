@@ -52,6 +52,8 @@ export default function ScanSelectionScreen() {
 
       <Today />
       {!remembered ? <ShortcutButton label="See a sample without photos" onPress={() => router.push('/sample')} /> : null}
+      <ShortcutButton label="Skin longevity dashboard" onPress={() => router.push('/longevity')} />
+      <ShortcutButton label="My skincare cabinet" onPress={() => router.push('/shelf')} />
       <ShortcutButton label="Ask about my routine" onPress={() => router.push('/coach')} />
       <ShortcutButton label="Guided programs and product trials" onPress={() => router.push('/programs')} />
       {remembered ? (
