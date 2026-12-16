@@ -2,7 +2,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Today } from '@/components/Today';
 import { BotanicalAccent } from '@/components/BotanicalAccent';
-import { LegalNote, Screen } from '@/components/AppChrome';
+import { InfoCard, LegalNote, Screen } from '@/components/AppChrome';
 import { useAnalysisSession } from '@/state/AnalysisSessionContext';
 import { useAnalysisRuntime } from '@/state/AnalysisRuntime';
 import { useAuth } from '@/state/AuthContext';
@@ -41,6 +41,7 @@ export default function ScanSelectionScreen() {
 
   return (
     <Screen title="Skin Longevity">
+      {auth.status==='signed_out' && auth.errorMessage && <InfoCard title="Guest mode" body={auth.errorMessage}/>}
       <View style={styles.intro}>
         <Text style={styles.eyebrow}>{remembered ? 'WELCOME BACK' : 'YOUR DAILY SKIN RITUAL'}</Text>
         <Text accessibilityRole="header" style={styles.title}>{remembered ? 'Your routine today' : 'Start your first skin check-in.'}</Text>

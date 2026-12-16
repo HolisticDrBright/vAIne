@@ -1,3 +1,4 @@
+import { restoreAtLaunch } from '../domain/auth/restoreAtLaunch';
 import { clearLocalProfile } from '../services/localProfileStorage';
 import { deleteProgressBaseline } from '../services/progressBaselineStorage';
 import {
@@ -68,7 +69,7 @@ export function AuthProvider({
   useEffect(() => {
     let active = true;
     dispatch({ type: 'RESTORE_START' });
-    void authService.restoreSession().then((outcome) => {
+    void restoreAtLaunch(authService).then((outcome) => {
       if (!active) return;
       if (outcome.kind === 'signed_in') dispatch({ type: 'RESTORE_SIGNED_IN', account: outcome.account });
       else if (outcome.kind === 'no_session') dispatch({ type: 'RESTORE_NO_SESSION' });
