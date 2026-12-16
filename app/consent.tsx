@@ -86,7 +86,7 @@ export default function ConsentScreen() {
         <ConsentRow
           title={live ? 'Analyze these photos' : 'Use photos in this check-in'}
           body={live
-            ? 'I agree to send these photos securely for this analysis. vAIne stores the result, not the submitted photos.'
+            ? 'I agree to send these photos to vAIne and its AI vision provider for this check-in. vAIne saves the photo-free result in my account. I can remove it by deleting my account.'
             : 'I agree to use these photos in the local test flow. They are not sent for AI analysis.'}
           selected={analysis}
           required

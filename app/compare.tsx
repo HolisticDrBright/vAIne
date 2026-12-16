@@ -1,3 +1,4 @@
+import { PhotoHistory } from '@/components/PhotoHistory';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { InfoCard, LegalNote, PrimaryButton, Screen, SecondaryButton } from '@/components/AppChrome';
@@ -143,7 +144,8 @@ export default function CompareScreen() {
       ) : null}
 
       {baseline || analysis.result ? <PrimaryButton label="Create a progress card" onPress={() => router.push('/progress-card')} /> : null}
-      {baseline ? <SecondaryButton label="Delete saved baseline photos" onPress={() => { void clearBaseline(); }} /> : null}
+      {baseline && <PhotoHistory key={baseline.savedAtIso} baseline={baseline} canSave={canSave && !currentIsBaseline}/>}
+      {baseline ? <SecondaryButton label="Delete baseline and all follow-up photos"  onPress={() => { void clearBaseline(); }} /> : null}
       <SecondaryButton label="Privacy controls" onPress={() => router.push('/privacy')} />
       <SecondaryButton label="Back to home" onPress={() => router.replace('/')} />
       <LegalNote />

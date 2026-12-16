@@ -1,7 +1,6 @@
 # Regression photo set
 
-"Same photo, same result" is a promise vAIne makes to people. This harness
-holds the analysis to it: a fixed set of photographs is run through the
+Repeatability is a beta evaluation goal. To measure it, a fixed set of photographs is run through the
 real analysis path and every result must land inside a narrow band of the
 recorded baseline. A prompt or model change that moves scores more than the
 band, changes which observations appear, or turns an accepted photograph
@@ -33,6 +32,10 @@ into a retake fails the run.
 A run on a different prompt or model version than the baseline is reported
 in full but never counts as a pass: it is how a change is evaluated, after
 which a new baseline is recorded deliberately.
+
+## Same-person routine check
+
+For each consented participant, compare repeat daylight captures and the same-session lighting conditions in the skin-tone test plan. Freeze the app build, prompt, catalog revision, intake, shelf, date, and budget. For accepted pairs record changed observation tags, contradictory descriptions flagged by two reviewers, and added or removed product IDs in AM and PM. Report retakes separately using all attempts as the denominator. Break down counts by lighting and self-reported study group, with denominators. A quality-gated retake is a different outcome from a confidently changed routine. Keep participant photos outside source control. No participant results have been recorded in this repository.
 
 ## The photographs
 

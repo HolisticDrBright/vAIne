@@ -106,7 +106,7 @@ export default function ProductsScreen() {
       buildSafetyProfile(routineProfile),
       requestedTagsFor(analysis.result),
       budgetMaximumCents[routineProfile.budgetPreference],
-      routineProfile.budgetPreference === 'no_limit' ? 'higher' : 'lower',
+      'lower' as const,
     )
     : [];
   const slotRankCounts = new Map<string, number>();
@@ -174,8 +174,8 @@ export default function ProductsScreen() {
         {fictional
           ? 'The reviewed product list is empty, so routines use these clearly labeled fictional samples. Once reviewed products are loaded, they replace the samples automatically.'
           : betaCatalogTestingEnabled
-            ? 'This TestFlight beta enables sufficiently identified topical products as research previews so you can test matching and budget choices. Hard safety blockers, unverified sunscreens, devices, supplements, and missing products remain outside personalized routines.'
-            : 'Products below come from your reviewed product list. Routines pick from this list only; nothing commercial affects the order.'}
+            ? 'Research previews are available to browse. Only approved products can enter your routine.'
+            : 'Products below come from your reviewed product list. Only approved products can enter routines. Commercial links never affect the order.'}
       </Text>
 
       <View style={styles.summary}>
@@ -202,7 +202,8 @@ export default function ProductsScreen() {
 
       <View style={styles.list}>
         {evaluated.map(({ product, status, interest, evidence, slotRank, specialtyRank }) => {
-          const badge = statusLabel(status);
+          const preview = product.catalogState === 'research_only';
+          const badge = preview ? { label: 'BROWSE ONLY', tone: 'muted' } : statusLabel(status);
           const types = product.productTypes ?? [];
           return (
             <View key={product.id} style={styles.row}>
@@ -225,7 +226,7 @@ export default function ProductsScreen() {
               {evidence.matchedSignals.length ? <Text style={styles.note}>Evidence signals: {evidence.matchedSignals.join(', ')}. Product-specific evidence and limits are identified below when available.</Text> : null}
               {product.cautionNote ? <Text style={styles.caution}>Caution: {product.cautionNote}</Text> : null}
               {product.note ? <Text style={styles.note}>Note: {product.note}</Text> : null}
-              <Text style={styles.statusBody}>{statusBody(status)}</Text>
+              <Text style={styles.statusBody}>{preview ? "Awaiting review. This product cannot enter a routine." : statusBody(status)}</Text>
               {!fictional ? <AdvancedProductEvidenceDetails productId={product.id} /> : null}
               {!fictional ? <ProductProtocolDetails product={product} /> : null}
               <ProductPurchaseLink productId={product.id} productName={product.productName} />
@@ -306,39 +307,39 @@ export default function ProductsScreen() {
 }
 
 const styles = StyleSheet.create({
-  eyebrow: { color: colors.green, fontSize: 9, fontWeight: '800', letterSpacing: 1.1 },
+  eyebrow: { color: colors.green, fontSize: 13, fontWeight: '800', letterSpacing: 1.1 },
   title: { color: colors.text, fontFamily: fonts.display, fontSize: 27, lineHeight: 33, fontWeight: '400', marginTop: -4 },
   subtitle: { color: colors.muted, fontSize: 13, lineHeight: 19, marginTop: -6 },
   summary: { flexDirection: 'row', gap: 10 },
   linkRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   linkChip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel },
-  linkChipText: { color: colors.oliveDark, fontSize: 11, fontWeight: '700' },
+  linkChipText: { color: colors.oliveDark, fontSize: 13, fontWeight: '700' },
   summaryItem: { flex: 1, backgroundColor: colors.panel, borderRadius: radius.medium, borderWidth: 1, borderColor: colors.line, padding: 12, alignItems: 'center', ...shadows.card },
   summaryNumber: { color: colors.text, fontSize: 22, fontWeight: '800' },
   summaryLabel: { color: colors.muted, fontSize: 7, fontWeight: '800', letterSpacing: 0.8, marginTop: 3 },
   list: { backgroundColor: colors.panel, borderRadius: radius.large, overflow: 'hidden', borderWidth: 1, borderColor: colors.line, ...shadows.card },
   row: { padding: 15, borderBottomWidth: 1, borderBottomColor: colors.line, gap: 3 },
   rowHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  slot: { color: colors.blue, fontSize: 8, fontWeight: '800', letterSpacing: 0.8 },
+  slot: { color: colors.blue, fontSize: 13, fontWeight: '800', letterSpacing: 0.8 },
   badge: { color: colors.muted, fontSize: 7, fontWeight: '800', letterSpacing: 0.6, borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, paddingHorizontal: 6, paddingVertical: 3 },
   badgeGreen: { color: colors.green, borderColor: `${colors.green}66`, backgroundColor: `${colors.green}12` },
   badgeGold: { color: colors.gold, borderColor: `${colors.gold}66`, backgroundColor: `${colors.gold}12` },
-  brand: { color: colors.muted, fontSize: 9, fontWeight: '700', letterSpacing: 0.4, marginTop: 5 },
+  brand: { color: colors.muted, fontSize: 13, fontWeight: '700', letterSpacing: 0.4, marginTop: 5 },
   name: { color: colors.text, fontSize: 15, fontWeight: '700' },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
-  price: { color: colors.green, fontSize: 11, fontWeight: '800' },
-  meta: { color: colors.muted, fontSize: 9 },
-  tags: { color: colors.muted, fontSize: 10, lineHeight: 14, marginTop: 4, textTransform: 'capitalize' },
-  evidence: { color: colors.blue, fontSize: 10, lineHeight: 15, fontWeight: '800', marginTop: 3 },
-  statusBody: { color: colors.text, fontSize: 10, lineHeight: 14, marginTop: 4 },
-  note: { color: colors.muted, fontSize: 9, lineHeight: 13, marginTop: 3 },
-  caution: { color: colors.gold, fontSize: 9, lineHeight: 13, marginTop: 3 },
+  price: { color: colors.green, fontSize: 13, fontWeight: '800' },
+  meta: { color: colors.muted, fontSize: 13 },
+  tags: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 4, textTransform: 'capitalize' },
+  evidence: { color: colors.blue, fontSize: 13, lineHeight: 18, fontWeight: '800', marginTop: 3 },
+  statusBody: { color: colors.text, fontSize: 13, lineHeight: 18, marginTop: 4 },
+  note: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 3 },
+  caution: { color: colors.gold, fontSize: 13, lineHeight: 18, marginTop: 3 },
   sectionTitle: { color: colors.text, fontFamily: fonts.display, fontSize: 20, marginTop: 6 },
   sectionBody: { color: colors.muted, fontSize: 12, lineHeight: 17, marginTop: -8 },
-  heldBackBody: { color: colors.muted, fontSize: 11, lineHeight: 15, marginBottom: 4 },
+  heldBackBody: { color: colors.muted, fontSize: 13, lineHeight: 18, marginBottom: 4 },
   heldBackItem: { marginTop: 4 },
-  heldBackReason: { color: colors.muted, fontSize: 10, lineHeight: 14 },
+  heldBackReason: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   heldBack: { backgroundColor: `${colors.gold}12`, borderWidth: 1, borderColor: `${colors.gold}44`, borderRadius: radius.medium, padding: 14, gap: 4 },
   heldBackTitle: { color: colors.gold, fontSize: 12, fontWeight: '700' },
-  heldBackRow: { color: colors.muted, fontSize: 11, lineHeight: 15 },
+  heldBackRow: { color: colors.muted, fontSize: 13, lineHeight: 18 },
 });

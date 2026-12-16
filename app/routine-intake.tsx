@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { InfoCard, LegalNote, PrimaryButton, Screen } from '@/components/AppChrome';
 import { MAX_SUGGESTED_TYPES, PRODUCT_TYPE_OPTIONS, type ProductInterestMode, type ProductType } from '@/domain/recommendations/productTypes';
 import { ACTIVE_FAMILY_OPTIONS, parseIngredientList, type BudgetPreference, type FacialSkinRightNow, type RoutineProductCount, type SafetyAnswer } from '@/domain/recommendations/routineBuilder';
@@ -102,6 +102,7 @@ export default function RoutineIntakeScreen() {
 }
 
 function RoutineIntakeForm() {
+  const { period } = useLocalSearchParams<{ period?: string }>();
   const { analysis } = useAnalysisSession();
   const { routineProfile, saveRoutineProfile } = useRoutineProfile();
   const [sensitivity, setSensitivity] = useState<'standard' | 'sensitive' | null>(() => routineProfile?.sensitivityPreference ?? null);
@@ -114,6 +115,7 @@ function RoutineIntakeForm() {
   const [fragrancePreference, setFragrancePreference] = useState<'avoid' | 'no_preference' | null>(() => (
     routineProfile ? (routineProfile.avoidFragrance ? 'avoid' : 'no_preference') : null
   ));
+  const [totalBudget, setTotalBudget] = useState<BudgetPreference>(routineProfile?.totalBudget ?? 'no_limit');
   const [budgetPreference, setBudgetPreference] = useState<BudgetPreference | null>(() => routineProfile?.budgetPreference ?? null);
   const [routineProductCount, setRoutineProductCount] = useState<RoutineProductCount | null>(() => routineProfile?.routineProductCount ?? 4);
   const [productInterests, setProductInterests] = useState<readonly ProductType[]>(() => routineProfile?.productInterests ?? []);
@@ -132,6 +134,7 @@ function RoutineIntakeForm() {
     setToolsOwned((current) => (current.includes(tool) ? current.filter((item) => item !== tool) : [...current, tool]));
   };
 
+  const [includeTechniques, setIncludeTechniques] = useState(Boolean(routineProfile?.implantedDevice));
   const complete = Boolean(
     sensitivity &&
     pregnancyOrNursing &&
@@ -140,8 +143,8 @@ function RoutineIntakeForm() {
     currentStrongActives &&
     fragrancePreference &&
     budgetPreference && routineProductCount &&
-    implantedDevice && lightSensitisingMedication && activeBreakouts && recentInjectables && fragileSkinOrBloodThinners &&
-    seizureOrHeartCondition && rosaceaOrBrokenCapillaries && facialSkinRightNow,
+    (!includeTechniques || (implantedDevice && lightSensitisingMedication && activeBreakouts && recentInjectables && fragileSkinOrBloodThinners &&
+    seizureOrHeartCondition && rosaceaOrBrokenCapillaries && facialSkinRightNow)),
   );
 
   const toggleFamily = (family: string) => {
@@ -163,14 +166,7 @@ function RoutineIntakeForm() {
       !fragrancePreference ||
       !budgetPreference ||
       !routineProductCount ||
-      !implantedDevice ||
-      !lightSensitisingMedication ||
-      !activeBreakouts ||
-      !recentInjectables ||
-      !fragileSkinOrBloodThinners ||
-      !seizureOrHeartCondition ||
-      !rosaceaOrBrokenCapillaries ||
-      !facialSkinRightNow
+      !complete
     ) return;
 
     saveRoutineProfile({
@@ -181,23 +177,26 @@ function RoutineIntakeForm() {
       currentStrongActives,
       avoidFragrance: fragrancePreference === 'avoid',
       budgetPreference,
+      totalBudget,
       routineProductCount,
       avoidIngredients: knownAllergyOrReaction === 'yes' ? parseIngredientList(avoidIngredientsText) : [],
       currentActiveFamilies: currentStrongActives === 'yes' ? activeFamilies : [],
       // In auto mode the list is derived per check-in, so nothing stale is kept.
       productInterests: productInterestMode === 'auto' ? [] : productInterests,
       productInterestMode,
-      implantedDevice,
-      lightSensitisingMedication,
-      activeBreakouts,
-      recentInjectables,
-      fragileSkinOrBloodThinners,
-      seizureOrHeartCondition,
-      rosaceaOrBrokenCapillaries,
-      facialSkinRightNow,
-      toolsOwned,
+      ...(includeTechniques ? {
+        implantedDevice: implantedDevice ?? undefined,
+        lightSensitisingMedication: lightSensitisingMedication ?? undefined,
+        activeBreakouts: activeBreakouts ?? undefined,
+        recentInjectables: recentInjectables ?? undefined,
+        fragileSkinOrBloodThinners: fragileSkinOrBloodThinners ?? undefined,
+        seizureOrHeartCondition: seizureOrHeartCondition ?? undefined,
+        rosaceaOrBrokenCapillaries: rosaceaOrBrokenCapillaries ?? undefined,
+        facialSkinRightNow: facialSkinRightNow ?? undefined,
+        toolsOwned,
+      } : {}),
     });
-    router.replace('/routine');
+    router.replace({ pathname: '/routine', params: period === 'pm' ? { period } : {} });
   };
 
   if (analysis.status !== 'ready' || !analysis.result) {
@@ -272,6 +271,7 @@ function RoutineIntakeForm() {
         options={budgetOptions}
         onSelect={setBudgetPreference}
       />
+      <ChoiceQuestion title="Total budget for new products" body="Counts each new product once across the plan and shopping picks. Products already on your shelf cost zero toward this limit." value={totalBudget} options={budgetOptions} onSelect={setTotalBudget} />
 
       <ChoiceQuestion
         title="How many products will you realistically use?"
@@ -360,7 +360,11 @@ function RoutineIntakeForm() {
           </View>
         </View>
       ) : null}
-      <Text style={styles.sectionEyebrow}>FOR AT-HOME TECHNIQUES</Text>
+      <Pressable accessibilityRole="switch" accessibilityState={{ checked: includeTechniques }} onPress={() => setIncludeTechniques(!includeTechniques)} style={styles.question}>
+        <Text style={styles.questionTitle}>{includeTechniques ? '✓ Include at-home techniques' : '+ Add optional at-home techniques'}</Text>
+        <Text style={styles.questionBody}>Complete eight extra safety questions for guided sessions. You can do this later.</Text>
+      </Pressable>
+      {includeTechniques ? <>
       <Text style={styles.sectionBody}>Gua sha, facial exercise, microcurrent, red light, and cupping are offered only when these answers allow. A yes or private answer simply leaves a technique out. The app sets no age limit of its own; device techniques follow each maker’s age guidance.</Text>
       <ChoiceQuestion
         title="Pacemaker or other implanted electrical device?"
@@ -439,6 +443,7 @@ function RoutineIntakeForm() {
         </View>
       </View>
 
+      </> : null}
       <ChoiceQuestion
         title="Fragrance preference"
         body="Avoiding fragrance excludes products that contain fragrance or whose fragrance status is unknown."
@@ -456,20 +461,20 @@ function RoutineIntakeForm() {
 }
 
 const styles = StyleSheet.create({
-  eyebrow: { color: colors.gold, fontSize: 9, fontWeight: '800', letterSpacing: 1.1 },
+  eyebrow: { color: colors.gold, fontSize: 13, fontWeight: '800', letterSpacing: 1.1 },
   heading: { color: colors.text, fontFamily: fonts.display, fontSize: 28, lineHeight: 34, fontWeight: '400', marginTop: -4 },
   subtitle: { color: colors.muted, fontSize: 13, lineHeight: 19, marginTop: -6 },
   question: { backgroundColor: colors.panel, padding: 15, borderRadius: radius.large, borderWidth: 1, borderColor: colors.line, ...shadows.card },
   questionTitle: { color: colors.text, fontSize: 14, fontWeight: '700' },
-  questionBody: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 4 },
+  questionBody: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 4 },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 11 },
   option: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panelSoft },
   optionSelected: { borderColor: colors.blue, backgroundColor: `${colors.blue}20` },
-  optionText: { color: colors.muted, fontSize: 10, fontWeight: '700' },
+  optionText: { color: colors.muted, fontSize: 13, fontWeight: '700' },
   optionTextSelected: { color: colors.text },
   input: { marginTop: 11, minHeight: 64, borderRadius: radius.medium, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panelSoft, color: colors.text, fontSize: 13, paddingHorizontal: 12, paddingVertical: 10, textAlignVertical: 'top' },
-  inputHint: { color: colors.green, fontSize: 10, fontWeight: '700', marginTop: 7 },
-  sectionEyebrow: { color: colors.gold, fontSize: 9, fontWeight: '800', letterSpacing: 1.1, marginTop: 6 },
+  inputHint: { color: colors.green, fontSize: 13, fontWeight: '700', marginTop: 7 },
+  sectionEyebrow: { color: colors.gold, fontSize: 13, fontWeight: '800', letterSpacing: 1.1, marginTop: 6 },
   sectionBody: { color: colors.muted, fontSize: 12, lineHeight: 17, marginTop: -8 },
   checklist: { marginTop: 11, gap: 6 },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 10, paddingVertical: 7, borderRadius: radius.medium, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panelSoft },
@@ -479,8 +484,8 @@ const styles = StyleSheet.create({
   aiRowSelected: { borderColor: colors.gold, backgroundColor: `${colors.gold}14` },
   checkbox: { width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.panel },
   checkboxSelected: { borderColor: colors.blue, backgroundColor: colors.blue },
-  checkmark: { color: colors.white, fontSize: 12, fontWeight: '800', lineHeight: 14 },
+  checkmark: { color: colors.white, fontSize: 12, fontWeight: '800', lineHeight: 18 },
   checkCopy: { flex: 1 },
   checkLabel: { color: colors.muted, fontSize: 12, fontWeight: '700' },
-  checkHint: { color: colors.muted, fontSize: 9, lineHeight: 13, marginTop: 1 },
+  checkHint: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 1 },
 });

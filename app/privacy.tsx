@@ -1,4 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { clearLegacyProfile } from '@/services/localProfileStorage';
+import { deleteLegacyPhotos } from '@/services/progressBaselineStorage';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { InfoCard, LegalNote, Screen, SecondaryButton } from '@/components/AppChrome';
 import { useAnalysisSession } from '@/state/AnalysisSessionContext';
@@ -16,17 +18,81 @@ export default function PrivacyScreen() {
   const { routineProfile } = useRoutineProfile();
   const { profile, forgetProfile } = useLocalProfile();
   const { baseline, clearBaseline } = useProgressBaseline();
-  const hasLocalData = Boolean(session.captures.length || baseline || analysis.result || routineProfile || profile.lastCheckIn || profile.consentDefaults || profile.reminder || profile.planLog || profile.productDecisions);
+  const hasLocalData = Boolean(
+    profile.experiment ||
+      profile.program ||
+      profile.uses?.length ||
+      session.captures.length ||
+      baseline ||
+      analysis.result ||
+      routineProfile ||
+      profile.lastCheckIn ||
+      profile.consentDefaults ||
+      profile.reminder ||
+      profile.planLog ||
+      profile.productDecisions ||
+      profile.shelf?.length ||
+      profile.timeline?.length,
+  );
   const controls = [
-    ['Analysis consent', session.consent?.analysis ? 'ON' : 'OFF', 'Required before starting a local capture session.'],
-    ['Temporary device storage', session.consent?.temporaryDeviceStorage ? 'ON' : 'OFF', `${session.captures.length} temporary photo${session.captures.length === 1 ? '' : 's'} currently referenced by this session.`],
-    ['Progress tracking', baseline ? 'SAVED' : session.consent?.progressTracking ? 'ON' : 'OFF', baseline ? 'One three-photo baseline is stored in this app until you delete or replace it.' : 'No longer-term progress baseline is stored.'],
+    [
+      'Analysis consent',
+      session.consent?.analysis ? 'ON' : 'OFF',
+      'Required before starting a local capture session.',
+    ],
+    [
+      'Temporary device storage',
+      session.consent?.temporaryDeviceStorage ? 'ON' : 'OFF',
+      `${session.captures.length} temporary photo${session.captures.length === 1 ? '' : 's'} currently referenced by this session.`,
+    ],
+    [
+      'Progress tracking',
+      baseline ? 'SAVED' : session.consent?.progressTracking ? 'ON' : 'OFF',
+      baseline
+        ? 'Your baseline and any saved follow-ups are stored in this app until you delete them.'
+        : 'No longer-term progress baseline is stored.',
+    ],
     ['Research use', 'OFF', 'Unavailable in this beta and always separate.'],
-    ['Routine answers', routineProfile ? 'SAVED' : 'OFF', routineProfile ? `Your safety, budget${routineProfile.productInterests?.length || routineProfile.productInterestMode === 'auto' ? ', and shopping-list' : ''} answers are saved on this device so you do not repeat them each check-in.` : 'No routine answers are saved on this device.'],
-    ['Last check-in', profile.lastCheckIn ? 'SAVED' : 'OFF', profile.lastCheckIn ? 'The last validated, photo-free result (scores and observations only) is saved on this device.' : 'No check-in result is saved on this device.'],
-    ['Daily reminder', profile.reminder?.enabled ? 'ON' : 'OFF', profile.reminder?.enabled ? `A local notification at ${formatReminderTime(profile.reminder.hour, profile.reminder.minute)} with fixed wording that never mentions your skin. No push token or server is involved.` : 'No reminder is scheduled on this device.'],
-    ['Plan days', profile.planLog?.completedDays.length ? 'SAVED' : 'OFF', profile.planLog?.completedDays.length ? `${profile.planLog.completedDays.length} calendar date${profile.planLog.completedDays.length === 1 ? '' : 's'} on which you marked the plan done, used only for the streak count.` : 'No plan days are recorded on this device.'],
-    ['Product choices', profile.productDecisions ? 'SAVED' : 'OFF', profile.productDecisions ? `${profile.productDecisions.inProtocol.length} product${profile.productDecisions.inProtocol.length === 1 ? '' : 's'} in your protocol and ${profile.productDecisions.notForMe.length} set aside, stored as product ids only and used solely to order your routine.` : 'No product choices are saved on this device.'],
+    [
+      'Routine answers',
+      routineProfile ? 'SAVED' : 'OFF',
+      routineProfile
+        ? `Your safety, budget${routineProfile.productInterests?.length || routineProfile.productInterestMode === 'auto' ? ', and shopping-list' : ''} answers are saved on this device so you do not repeat them each check-in.`
+        : 'No routine answers are saved on this device.',
+    ],
+    [
+      'Last check-in',
+      profile.lastCheckIn ? 'SAVED' : 'OFF',
+      profile.lastCheckIn
+        ? 'The last validated, photo-free result (scores and observations only) is saved on this device.'
+        : 'No check-in result is saved on this device.',
+    ],
+    [
+      'Daily reminder',
+      profile.reminder?.enabled ? 'ON' : 'OFF',
+      profile.reminder?.enabled
+        ? `A local notification at ${formatReminderTime(profile.reminder.hour, profile.reminder.minute)} with fixed wording that never mentions your skin. No push token or server is involved.`
+        : 'No reminder is scheduled on this device.',
+    ],
+    [
+      'Plan days',
+      profile.planLog?.completedDays.length ? 'SAVED' : 'OFF',
+      profile.planLog?.completedDays.length
+        ? `${profile.planLog.completedDays.length} calendar date${profile.planLog.completedDays.length === 1 ? '' : 's'} on which you marked the plan done, used only for the streak count.`
+        : 'No plan days are recorded on this device.',
+    ],
+    [
+      'My shelf and timeline',
+      profile.shelf?.length || profile.timeline?.length ? 'SAVED' : 'OFF',
+      'Shelf entries, product use, programs, trials, lifestyle logs and reflections stay on this device. Delete local data below to erase them.',
+    ],
+    [
+      'Product choices',
+      profile.productDecisions ? 'SAVED' : 'OFF',
+      profile.productDecisions
+        ? `${profile.productDecisions.inProtocol.length} product${profile.productDecisions.inProtocol.length === 1 ? '' : 's'} in your protocol and ${profile.productDecisions.notForMe.length} set aside, stored as product ids only and used solely to order your routine.`
+        : 'No product choices are saved on this device.',
+    ],
   ] as const;
 
   const deleteSession = async () => {
@@ -41,21 +107,62 @@ export default function PrivacyScreen() {
   return (
     <Screen title="Privacy controls" back>
       <Text style={styles.title}>Your image is personal.</Text>
-      <Text style={styles.subtitle}>This beta keeps check-in photos in temporary app cache. A progress baseline is copied into longer-term app storage only after optional consent and a second confirmation. On-device face detection may run to align facial-zone views: it does not identify you, its geometry stays in memory only, and it is deleted with the check-in. Routine answers and the last photo-free result are remembered on this device and deleted below. When you are signed in, a check-in sends its photos once to the analysis service, which holds them in memory only for that request; the photo-free result is kept in your account and removed with account deletion. The beta has no analytics, advertising, or research pipeline.</Text>
+      <Text style={styles.subtitle}>
+        This beta keeps check-in photos in temporary app cache. A progress baseline is copied into longer-term
+        app storage only after optional consent and a second confirmation. On-device face detection may run to
+        align facial-zone views: it does not identify you, its geometry stays in memory only, and it is
+        deleted with the check-in. Routine answers and the last photo-free result are remembered on this
+        device and deleted below. When live analysis is enabled and you consent, the app sends photos to the
+        analysis service and its vision provider. The vAIne service handles the photos in memory for that
+        request; the photo-free result is kept in your account and removed with account deletion. The beta has
+        no analytics, advertising, or research pipeline.
+      </Text>
       <View style={styles.list}>
         {controls.map(([title, status, body]) => (
           <View key={title} style={styles.row}>
-            <View style={[styles.status, status !== 'OFF' && styles.statusOn]}><Text style={styles.statusText}>{status}</Text></View>
-            <View style={styles.copy}><Text style={styles.rowTitle}>{title}</Text><Text style={styles.rowBody}>{body}</Text></View>
+            <View style={[styles.status, status !== 'OFF' && styles.statusOn]}>
+              <Text style={styles.statusText}>{status}</Text>
+            </View>
+            <View style={styles.copy}>
+              <Text style={styles.rowTitle}>{title}</Text>
+              <Text style={styles.rowBody}>{body}</Text>
+            </View>
           </View>
         ))}
       </View>
-      <InfoCard title="Deletion is immediate" body="Delete all local vAIne data to remove temporary check-in photos (including optional close-ups), any saved baseline photos, in-memory face-alignment geometry, the remembered check-in result, your saved routine answers, and your product choices. An account, if you have one, is separate and is deleted from the account screen." tone="green" />
+      <InfoCard
+        title="Deletion is immediate"
+        body="Delete this profile’s local data to remove temporary check-in photos (including optional close-ups), any saved baseline photos, in-memory face-alignment geometry, the remembered check-in result, your saved routine answers, and your product choices. An account, if you have one, is separate and is deleted from the account screen."
+        tone="green"
+      />
       <SecondaryButton
-        label={hasLocalData ? 'Delete all local vAIne data' : 'No local vAIne data to delete'}
-        onPress={() => { if (hasLocalData) void deleteSession(); }}
+        label={hasLocalData ? 'Delete this profile’s local data' : 'No local vAIne data to delete'}
+        onPress={() => {
+          if (hasLocalData) void deleteSession();
+        }}
       />
       <LegalNote />
+      <SecondaryButton
+        label="Erase unassigned data from older versions"
+        onPress={() =>
+          Alert.alert(
+            'Erase old device data?',
+            'Older versions shared one local profile and photo baseline. Only continue if you can permanently erase that shared data. Current profiles are unaffected.',
+            [
+              { text: 'Cancel' },
+              {
+                text: 'Erase',
+                style: 'destructive',
+                onPress: () => {
+                  void Promise.all([clearLegacyProfile(), deleteLegacyPhotos()])
+                    .then(() => Alert.alert('Old data cleared'))
+                    .catch(() => Alert.alert('Cleanup incomplete', 'Try again.'));
+                },
+              },
+            ],
+          )
+        }
+      />
     </Screen>
   );
 }
@@ -63,9 +170,23 @@ export default function PrivacyScreen() {
 const styles = StyleSheet.create({
   title: { color: colors.text, fontFamily: fonts.display, fontSize: 29, fontWeight: '400' },
   subtitle: { color: colors.muted, fontSize: 14, lineHeight: 21 },
-  list: { backgroundColor: colors.panel, borderRadius: radius.large, overflow: 'hidden', borderWidth: 1, borderColor: colors.line, ...shadows.card },
+  list: {
+    backgroundColor: colors.panel,
+    borderRadius: radius.large,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.line,
+    ...shadows.card,
+  },
   row: { padding: 16, flexDirection: 'row', gap: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
-  status: { width: 42, height: 28, borderRadius: radius.pill, backgroundColor: colors.panelSoft, justifyContent: 'center', alignItems: 'center' },
+  status: {
+    width: 42,
+    height: 28,
+    borderRadius: radius.pill,
+    backgroundColor: colors.panelSoft,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   statusOn: { backgroundColor: `${colors.green}22` },
   statusText: { color: colors.gold, fontSize: 9, fontWeight: '700' },
   copy: { flex: 1 },

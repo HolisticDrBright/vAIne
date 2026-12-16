@@ -3,6 +3,7 @@ import Foundation
 import MLKitFaceDetection
 import MLKitVision
 import UIKit
+import Vision
 
 /**
  Still-image face detection for capture alignment.
@@ -17,6 +18,20 @@ import UIKit
 public class VaineFaceDetectionModule: Module {
   public func definition() -> ModuleDefinition {
     Name("VaineFaceDetection")
+
+    AsyncFunction("readLabel") { (imageUri: String) -> String in
+      guard let url = URL(string: imageUri), url.isFileURL,
+            let original = UIImage(contentsOfFile: url.path),
+            let image = Self.normalizedOrientation(original).cgImage else {
+        throw ImageLoadException(imageUri)
+      }
+      let request = VNRecognizeTextRequest()
+      request.recognitionLevel = .accurate
+      request.usesLanguageCorrection = false
+      try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+      return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+        .joined(separator: ", ")
+    }
 
     AsyncFunction("detectFaces") { (imageUri: String) -> [String: Any] in
       guard let url = URL(string: imageUri), url.isFileURL,

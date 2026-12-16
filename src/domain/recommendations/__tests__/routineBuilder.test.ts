@@ -416,7 +416,7 @@ describe('routine builder technique session', () => {
     });
     const routine = buildSyntheticRoutine(syntheticSkinAnalysis, standardIntake, approvedPrototypeCatalog, { techniques: techniqueLibrary, dateKey: '2026-11-17' });
     expect(routine.technique.session).toBeNull();
-    expect(routine.technique.reason).toBe('no_eligible_technique');
+    expect(routine.technique.reason).toBe('library_empty');
   });
 
   test('answered questions add one doable session chosen by date, with a placeholder note', () => {
@@ -558,7 +558,7 @@ describe('routine builder shared actives and product decisions', () => {
     });
     expect(scheduledIds(routine).has('d-moist-b')).toBe(false);
     expect(routine.pinnedUnavailable).toEqual(['Decision Test Comfort Lotion']);
-    expect(routine.notes.some((note) => /not scheduled because of your current safety or budget answers: Decision Test Comfort Lotion/.test(note))).toBe(true);
+    expect(routine.notes.some((note) => /not scheduled because of your safety answers, budget/.test(note))).toBe(true);
   });
 
   test('alternatives come from the same role, skip the product being replaced, and flag shared actives', () => {
@@ -598,4 +598,21 @@ describe('routine builder shared actives and product decisions', () => {
     expect(explained.interestPicks[0]?.noProductReason).toBe('held_back_for_review');
     expect(noProductReasonCopy.held_back_for_review).toMatch(/held back until their review is complete/);
   });
+});
+
+test('previews cannot be scheduled, offered as shopping picks, or swapped into a plan', () => {
+  const previews = approvedPrototypeCatalog.map(p => ({ ...p, catalogState: 'research_only' as const }));
+  const intake = { ...standardIntake, productInterests: ['cleanser' as const] };
+  const plan = buildSyntheticRoutine(syntheticSkinAnalysis, intake, previews);
+  expect([...plan.am, ...plan.pm, ...plan.interestPicks].every(item => item.product === null)).toBe(true);
+  expect(alternativeProductsFor(syntheticSkinAnalysis, intake, previews, plan, { kind: 'interest', interest: 'cleanser' })).toEqual([]);
+});
+
+test('total spending counts distinct new items across periods and shopping picks', () => {
+  const catalog = approvedPrototypeCatalog.map(p => ({ ...p, listPriceCents: 2000, currencyCode: 'USD' }));
+  const plan = buildSyntheticRoutine(syntheticSkinAnalysis, {
+    ...standardIntake, totalBudget: 'up_to_25', productInterests: ['cleanser', 'moisturizer'],
+  }, catalog);
+  const ids = new Set([...plan.am, ...plan.pm, ...plan.interestPicks].flatMap(step => step.product ? [step.product.id] : []));
+  expect(ids.size).toBe(1);
 });

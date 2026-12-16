@@ -1,5 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { Today } from '@/components/Today';
 import { BotanicalAccent } from '@/components/BotanicalAccent';
 import { LegalNote, Screen } from '@/components/AppChrome';
 import { useAnalysisSession } from '@/state/AnalysisSessionContext';
@@ -42,12 +43,16 @@ export default function ScanSelectionScreen() {
     <Screen title="Skin Longevity">
       <View style={styles.intro}>
         <Text style={styles.eyebrow}>{remembered ? 'WELCOME BACK' : 'YOUR DAILY SKIN RITUAL'}</Text>
-        <Text accessibilityRole="header" style={styles.title}>{remembered ? 'Pick up where you left off.' : 'Start your first skin check-in.'}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{remembered ? 'Your routine today' : 'Start your first skin check-in.'}</Text>
         <Text style={styles.subtitle}>{remembered
-          ? 'Your last check-in and routine answers are remembered on this device only.'
+          ? 'Follow your plan, log a change or review your week.'
           : 'Review consent before a live check-in. Sample results are fictional.'}</Text>
       </View>
 
+      <Today />
+      {!remembered ? <ShortcutButton label="See a sample without photos" onPress={() => router.push('/sample')} /> : null}
+      <ShortcutButton label="Ask about my routine" onPress={() => router.push('/coach')} />
+      <ShortcutButton label="Guided programs and product trials" onPress={() => router.push('/programs')} />
       {remembered ? (
         <View style={styles.memoryCard}>
           <View style={styles.memoryHeading}>
@@ -117,16 +122,16 @@ export default function ScanSelectionScreen() {
 
 const styles = StyleSheet.create({
   intro: { alignItems: 'center', gap: 7, paddingHorizontal: 20 },
-  eyebrow: { color: colors.green, fontSize: 9, letterSpacing: 1.4, fontWeight: '800' },
+  eyebrow: { color: colors.green, fontSize: 13, letterSpacing: 1.4, fontWeight: '800' },
   title: { color: colors.text, fontFamily: fonts.display, fontSize: 24, lineHeight: 31, fontWeight: '400', textAlign: 'center', maxWidth: 310 },
   subtitle: { color: colors.muted, fontSize: 12, lineHeight: 18, textAlign: 'center', maxWidth: 300 },
   memoryCard: { borderRadius: radius.large, borderWidth: 1, borderColor: colors.gold, backgroundColor: colors.cream, padding: 16, gap: 8, ...shadows.card },
   memoryHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  memoryEyebrow: { color: colors.gold, fontSize: 8, letterSpacing: 1.1, fontWeight: '800' },
-  memoryBadge: { color: colors.green, fontSize: 8, letterSpacing: 0.6, fontWeight: '800' },
+  memoryEyebrow: { color: colors.gold, fontSize: 13, letterSpacing: 1.1, fontWeight: '800' },
+  memoryBadge: { color: colors.green, fontSize: 13, letterSpacing: 0.6, fontWeight: '800' },
   memoryTitle: { color: colors.text, fontFamily: fonts.display, fontSize: 19 },
   memoryBody: { color: colors.muted, fontSize: 12, lineHeight: 17 },
-  memoryStreak: { color: colors.green, fontSize: 11, fontWeight: '700', marginTop: 2 },
+  memoryStreak: { color: colors.green, fontSize: 13, fontWeight: '700', marginTop: 2 },
   shortcut: { minHeight: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
   shortcutText: { flexShrink: 1, color: colors.text, fontSize: 13, fontWeight: '600' },
   shortcutArrow: { color: colors.oliveDark, fontSize: 16 },
@@ -142,5 +147,5 @@ const styles = StyleSheet.create({
   arrow: { color: colors.oliveDark, fontSize: 18 },
   pressed: { opacity: 0.78, transform: [{ scale: 0.99 }] },
   privacyLink: { minHeight: 48, justifyContent: 'center', alignItems: 'center' },
-  privacyText: { color: colors.green, fontSize: 11, fontWeight: '600' },
+  privacyText: { color: colors.green, fontSize: 13, fontWeight: '600' },
 });

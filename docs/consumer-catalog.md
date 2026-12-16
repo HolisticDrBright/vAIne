@@ -43,7 +43,7 @@ The governed workbook's `Catalog State` column is the visibility authority:
 | Catalog State | In the app |
 | --- | --- |
 | `catalog_approved` | Offered in routines, badge "From your list". |
-| `research_only` | Beta default: rows with an official-page Verification Level and no blocker are offered with the badge "Research preview". Pass `--no-research-preview` to hide them, which is the launch rule. |
+| `research_only` | Eligible rows are browse-only research previews. Routine steps, shopping picks, and replacements require approval. |
 | `blocked` | Held back; the `Blocker / Known Issue` text is shown as the reason. |
 | `out_of_scope` | Held back (devices, ingestibles). |
 

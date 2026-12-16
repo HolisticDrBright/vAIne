@@ -45,8 +45,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   affiliateButton: { backgroundColor: colors.blue, borderColor: colors.blue },
-  buttonText: { color: colors.text, fontSize: 11, fontWeight: '700' },
+  buttonText: { color: colors.text, fontSize: 13, fontWeight: '700' },
   affiliateButtonText: { color: colors.white },
-  disclosure: { color: colors.muted, fontSize: 8, lineHeight: 12, maxWidth: 320 },
+  disclosure: { color: colors.muted, fontSize: 13, lineHeight: 18, maxWidth: 320 },
   pressed: { opacity: 0.76 },
 });
