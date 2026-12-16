@@ -1,3 +1,4 @@
+import { monthlyFocus, pairingRisk } from '../recommendations/personalization';
 import type { LocalProfile } from './localProfile';
 import { toDateKey } from './planStreak';
 import { buildSyntheticRoutine, sharedSignatureActives } from '../recommendations/routineBuilder';
@@ -17,7 +18,7 @@ export function daysSince(start: string, now = new Date()) {
 export function routineFor(profile: LocalProfile, products: readonly ProductCandidate[]) {
   if (!profile.routineIntake || !profile.lastCheckIn) return null;
   return buildSyntheticRoutine(profile.lastCheckIn.result, profile.routineIntake, products, {
-    decisions: profile.productDecisions ?? undefined,
+    trend: monthlyFocus(profile), decisions: profile.productDecisions ?? undefined,
     ownedIds: (profile.shelf ?? []).flatMap((item) => (item.productId ? [item.productId] : [])),
   });
 }
@@ -28,6 +29,7 @@ export function auditShelf(items: readonly Item[], products: readonly ProductCan
     .map((slot) => slots[slot]);
   const pairs = known.flatMap((p, i) =>
     known.slice(i + 1).flatMap((q) => {
+      if(pairingRisk(p,q)) return [p.productName+' and '+q.productName+' contain a retinoid and an exfoliating acid across the pair. Review before layering.'];
       const shared = sharedSignatureActives(p, q);
       return shared.length ? [p.productName + ' and ' + q.productName + ' share ' + shared.join(', ')] : [];
     }),

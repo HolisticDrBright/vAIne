@@ -1,3 +1,5 @@
+import { monthlyFocus, relevance } from '@/domain/recommendations/personalization';
+import { useLocalProfile } from '@/state/LocalProfileContext';
 import { isPriceStale as stalePrice } from '@/domain/catalog/catalogEntry';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -80,6 +82,7 @@ function statusBody(status: MatchStatus): string {
 }
 
 export default function ProductsScreen() {
+  const {profile}=useLocalProfile();
   const { analysis } = useAnalysisSession();
   const { routineProfile } = useRoutineProfile();
   const catalog = useMemo(() => getRoutineCatalog(), []);
@@ -103,11 +106,11 @@ export default function ProductsScreen() {
 
   const ranked = routineProfile && analysis.status === 'ready' && analysis.result
     ? rankEligibleProducts(
-      catalog.products,
+      catalog.products.filter(p=>p.catalogState!=='research_only' && !profile.productDecisions?.notForMe.includes(p.id)),
       buildSafetyProfile(routineProfile),
       requestedTagsFor(analysis.result),
       budgetMaximumCents[routineProfile.budgetPreference],
-      'lower' as const,
+      'lower' as const, 'USD', {relevance:(p,t)=>relevance(analysis.result!,t,p,monthlyFocus(profile))},
     )
     : [];
   const slotRankCounts = new Map<string, number>();
@@ -142,7 +145,7 @@ export default function ProductsScreen() {
   const { interests, source: interestSource } = routineProfile && analysis.result
     ? resolveProductInterests(routineProfile, analysis.result)
     : { interests: [] as const, source: null };
-  const evaluated = catalog.products
+  const evaluated = catalog.products.filter(p=>p.catalogState!=='research_only' && !profile.productDecisions?.notForMe.includes(p.id))
     .map((product) => {
       const status = evaluate(product);
       const evidenceTags = status.kind === 'match' || status.kind === 'over_budget' || status.kind === 'currency_mismatch'
@@ -165,10 +168,11 @@ export default function ProductsScreen() {
     ));
   const matchCount = evaluated.filter((entry) => entry.status.kind === 'match').length;
   const interestCount = evaluated.filter((entry) => entry.interest !== null).length;
-  const listedCount = catalog.products.length + catalog.outsideRoutine.length;
+  const listedCount = evaluated.length + catalog.outsideRoutine.length;
 
   return (
     <Screen title="Product list" back>
+      <SecondaryButton label="Search all products, including research" onPress={()=>router.push('/directory')}/>
       <Text style={styles.eyebrow}>{catalogSourceLabels[catalog.source].toUpperCase()}</Text>
       <Text style={styles.title}>{fictional ? 'Fictional samples stand in for now' : 'Products your routine draws from'}</Text>
       <Text style={styles.subtitle}>

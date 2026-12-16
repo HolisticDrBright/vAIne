@@ -165,6 +165,7 @@ export interface RankedEligibleProduct {
  * Commercial links, commission, discounts, and availability are absent.
  */
 export interface RankOptions {
+  relevance?: (p:ProductCandidate, tags:readonly SkinObservationTag[])=>number;
   /**
    * Routine steps require at least one appearance-goal match (default). A
    * pick the person explicitly asked for by product type may relax this so
@@ -189,7 +190,7 @@ export function rankEligibleProducts(
       const eligibility = evaluateProductEligibility(product, profile, requestedTags);
       const evidence = assessProductEvidence(product, eligibility.matchedTags);
       const verificationBonus = product.verificationStatus === 'official' ? 1 : 0;
-      const rankScore = evidence.effectivenessScore * Math.max(1, eligibility.matchedTags.length) * 100
+      const rankScore = evidence.effectivenessScore * (options.relevance?.(product, eligibility.matchedTags) ?? Math.max(1, eligibility.matchedTags.length)) * 100
         + eligibility.matchedTags.length * 10
         + verificationBonus;
       return {

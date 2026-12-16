@@ -1,3 +1,4 @@
+import { monthlyFocus, signals } from '@/domain/recommendations/personalization';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -25,7 +26,7 @@ import {
 import { describeProductType, pluralProductType } from '@/domain/recommendations/productTypes';
 import { summarizeHeldBack } from '@/domain/catalog/catalogAdapter';
 import { formatReminderTime } from '@/domain/profile/checkInReminder';
-import { productDecisionsOf, withPlanDayDone, withProductDecision, withProductSwap, type ProductDecision } from '@/domain/profile/localProfile';
+import { recordEvent, productDecisionsOf, withPlanDayDone, withProductDecision, withProductSwap, type ProductDecision } from '@/domain/profile/localProfile';
 import { computeStreak, emptyPlanLog, toDateKey } from '@/domain/profile/planStreak';
 import { techniqueLibrary } from '@/data/techniqueLibrary';
 import { noTechniqueReasonCopy } from '@/domain/techniques/dailyTechnique';
@@ -133,7 +134,7 @@ function AlternativesList({ alternatives, replacingId, decisions, onUseInstead, 
             {item.inRoutine ? <Text style={styles.productNote}>Already a step in today’s routine.</Text> : null}
             {item.product.cautionNote ? <Text style={styles.productCaution}>Caution: {item.product.cautionNote}</Text> : null}
             <View style={styles.decisionBar}>
-              {replacingId ? (
+              {replacingId && item.matchedTags.length>0 && !item.sharedActives.length && !item.inRoutine ? (
                 <Pressable accessibilityRole="button" onPress={() => onUseInstead(item.product.id, replacingId)} style={[styles.decisionButton, styles.decisionButtonPrimary]}>
                   <Text style={styles.decisionTextPrimary}>Use this instead</Text>
                 </Pressable>
@@ -158,6 +159,13 @@ function AlternativesList({ alternatives, replacingId, decisions, onUseInstead, 
 }
 
 function RoutineStepCard({ step, index, fictional, suggested, choice }: { step: BuiltRoutineStep; index: number; fictional: boolean; suggested: boolean; choice: ChoiceProps }) {
+  const {analysis} = useAnalysisSession();
+  const {updateProfile}=useLocalProfile();
+  const selected=step.product;
+  const factors=selected && analysis.result ? step.matchedTags.map(tag=>signals(analysis.result!,tag,selected)) : [];
+  const zones=[...new Set(factors.flatMap(x=>x.zones))];
+  const ingredients=[...new Set(factors.flatMap(x=>x.ingredient?[x.ingredient]:[]))];
+  const alternative=choice.alternatives?.find(x=>!x.sharedActives.length && !x.inRoutine);
   const formattedPrice = step.product
     ? formatPrice(step.product.listPriceCents, step.product.currencyCode)
     : null;
@@ -186,6 +194,13 @@ function RoutineStepCard({ step, index, fictional, suggested, choice }: { step: 
               <Text style={styles.productPrice}>{formattedPrice}</Text>
             </View>
             <Text style={styles.productName}>{step.product.productName}</Text>
+            {!!zones.length && <Text style={styles.matchReason}>Related photo areas · {zones.join(', ')}</Text>}
+            {!!ingredients.length && <Text style={styles.matchReason}>Relevant ingredients · {ingredients.join(', ')}</Text>}
+            {alternative && <Text style={styles.productNote}>Compared with {alternative.product.productName} · {step.matchedTags.length} matching signals here and {alternative.matchedTags.length} there. {inProtocol?'You prioritized this product.':'Evidence, confidence, budget and owned products also count.'}</Text>}
+            {selected && !fictional && <View style={styles.decisionBar}>
+              <SecondaryButton label="Works well · prioritize" onPress={()=>choice.onDecide(selected.id,'in_protocol')}/>
+              <SecondaryButton label="Irritated me · exclude" onPress={()=>void updateProfile((p,at)=>recordEvent(withProductDecision(p,selected.id,'not_for_me',at),at,'Reported irritation · '+selected.productName.slice(0,160)))}/>
+            </View>}
             {step.matchedTags.length ? (
               <Text style={styles.matchReason}>Matched on: {step.matchedTags.map(describeTag).join(', ')}</Text>
             ) : null}
@@ -337,14 +352,14 @@ export default function RoutineScreen() {
     );
   }
 
-  const routine = buildSyntheticRoutine(analysis.result, routineProfile, catalog.products, { techniques: techniqueLibrary, dateKey: todayKey, decisions, heldBack, ownedIds });
+  const routine = buildSyntheticRoutine(analysis.result, routineProfile, catalog.products, { trend: monthlyFocus(profile), techniques: techniqueLibrary, dateKey: todayKey, decisions, heldBack, ownedIds });
   const result = analysis.result;
   const intake = routineProfile;
   const choiceFor = (key: string, target: AlternativeTarget, replacingId: string | null, exploreLabel: string): ChoiceProps => ({
     decisions,
     onDecide: decide,
     onUseInstead: useInstead,
-    alternatives: alternativeProductsFor(result, intake, catalog.products, routine, target, { decisions, ownedIds, replacingProductId: replacingId }),
+    alternatives: alternativeProductsFor(result, intake, catalog.products, routine, target, { trend:monthlyFocus(profile), decisions, ownedIds, replacingProductId: replacingId }),
     exploring: exploring === key,
     onExplore: () => setExploring((current) => (current === key ? null : key)),
     exploreLabel,

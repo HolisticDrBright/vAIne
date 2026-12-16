@@ -1,3 +1,4 @@
+import { monthlyFocus, signals } from '../recommendations/personalization';
 import type { LocalProfile } from './localProfile';
 import type { ProductCandidate } from '../recommendations/eligibility';
 import { alternativeProductsFor, type BuiltRoutine } from '../recommendations/routineBuilder';
@@ -31,15 +32,19 @@ export function explainPlan(input:string, previous:string, profile:LocalProfile,
     const cost=item.listPriceCents;
     if(cost===null)return title+'The current price is unverified, so I cannot compare savings.';
     const options=alternativeProductsFor(profile.lastCheckIn.result,profile.routineIntake,products,plan,
-      {kind:'role',role:step.role},{ownedIds:profile.shelf?.flatMap(s=>s.productId?[s.productId]:[]),
+      {kind:'role',role:step.role},{trend:monthlyFocus(profile),ownedIds:profile.shelf?.flatMap(s=>s.productId?[s.productId]:[]),
         decisions:profile.productDecisions??undefined,replacingProductId:item.id,limit:products.length});
-    const best=options.filter(o=>!o.inRoutine && !o.sharedActives.length && o.product.catalogState==='catalog_approved'
+    const best=options.filter(o=>!o.inRoutine && o.matchedTags.length>0 && !o.sharedActives.length && o.product.catalogState==='catalog_approved'
       &&o.product.currencyCode===item.currencyCode &&o.product.listPriceCents!==null&&o.product.listPriceCents<cost)
       .sort((a,b)=>a.product.listPriceCents!-b.product.listPriceCents!)[0]?.product;
     return title+(best?best.brandName+' '+best.productName+' costs '+item.currencyCode+' '+(best.listPriceCents!/100).toFixed(2)+'. That saves '+item.currencyCode+' '+((cost-best.listPriceCents!)/100).toFixed(2)+' per listed package. Check sizes before switching.':'No lower verified price fits your current filters in this currency.');
   }
   if(formula)return title+'Recorded ingredients · '+item.ingredients.join(', ')+'. This list may be incomplete. Check your package.';
+  const factors=step.matchedTags.map(t=>signals(profile.lastCheckIn!.result,t,item));
+  const zones=[...new Set(factors.flatMap(s=>s.zones))];
+  const relevant=[...new Set(factors.flatMap(s=>s.ingredient?[s.ingredient]:[]))];
   const tags=step.matchedTags.map(t=>t.replace(/^appearance\./,'').replaceAll('_',' '));
-  return title+step.instruction+'\n'+(tags.length?'Matched observations · '+tags.join(', '):'This is a foundation step in your plan.')+
+  return title+(zones.length?'Related areas · '+zones.join(', ')+'\n':'')+
+    (relevant.length?'Ingredient matches · '+relevant.join(', ')+'\n':'')+step.instruction+'\n'+(tags.length?'Matched observations · '+tags.join(', '):'This is a foundation step in your plan.')+
     (profile.shelf?.some(s=>s.productId===item.id)?' Already on your shelf.':'')+' Affiliate payments do not determine this match.';
 }

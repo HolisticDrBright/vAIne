@@ -40,9 +40,9 @@ export function review(profile: LocalProfile, month: string) {
   return { days, rows, latest, first, changes, next };
 }
 
-export function tier(profile: LocalProfile, products: readonly ProductCandidate[], premium: boolean) {
+export function tier(profile: LocalProfile, products: readonly ProductCandidate[], premium: boolean | null) {
   const pool = products.filter(p => p.catalogState === 'catalog_approved' && p.currencyCode === 'USD'
-    && p.listPriceCents !== null && (p.listPriceCents > 5000) === premium);
+    && p.listPriceCents !== null && (premium===null || (p.listPriceCents > 5000) === premium));
   const plan = routineFor(profile, pool);
   if (!plan) return null;
   const seen = new Set<string>();

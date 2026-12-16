@@ -57,11 +57,11 @@ export default function Longevity() {
     <SecondaryButton label="Previous month" onPress={()=>setOffset(offset-1)}/>
     {offset<0 && <SecondaryButton label="Next month" onPress={()=>setOffset(offset+1)}/>}
     <SecondaryButton label="Adjust routine and exclusions" onPress={()=>router.navigate('/routine-intake')}/>
-    <InfoCard title="Luxury versus value" body="Compare daily routines at $50 or less per product and above $50. Your budget and exclusions still apply. USD package prices only. Missing steps make subtotals unequal. Price does not measure effectiveness."/>
+    <InfoCard title="Luxury versus value" body="Value caps each item at $50. Balanced searches all prices. Luxury uses items above $50. Your budget and exclusions still apply. USD package prices only. Missing steps make subtotals unequal. Price does not measure effectiveness."/>
     {check?.mode==='live' && profile.routineIntake && catalog.source==='reviewed_catalog'
-      ? [false,true].map(high=>{
+      ? [false,null,true].map(high=>{
         const result=tier(profile,catalog.products,high);
-        return <InfoCard key={String(high)} title={(high?'Luxury':'Value')+(result?.count?' · $'+(result.total/100).toFixed(2)+' to buy':'')}
+        return <InfoCard key={String(high)} title={(high===null?'Balanced · mixed prices':high?'Luxury':'Value')+(result?.count?' · $'+(result.total/100).toFixed(2)+' to buy':'')}
           body={result?.count ? result.lines.join('\n\n') : 'No priced matches under your current settings.'}/>;
       }) : <Text style={{color:colors.text}}>A live check-in, saved routine preferences and a reviewed catalog are needed for pricing.</Text>}
     <SecondaryButton label="Open my skincare cabinet" onPress={()=>router.navigate('/shelf')}/>

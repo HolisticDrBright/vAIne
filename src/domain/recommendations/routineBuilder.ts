@@ -410,6 +410,7 @@ export function sharedSignatureActives(left: ProductCandidate, right: ProductCan
 
 function redundantWith(product: ProductCandidate, chosen: readonly ProductCandidate[]): SignatureActive[] {
   for (const existing of chosen) {
+    if(pairingRisk(existing,product)) return [{key:'layering',label:'a retinoid and exfoliating acid pairing'}];
     const shared = sharedSignatureActives(existing, product);
     if (shared.length) return shared;
   }
@@ -487,7 +488,9 @@ export interface HeldBackSummary {
   productTypes: readonly ProductType[];
 }
 
+import { pairingRisk, relevance } from './personalization';
 export interface RoutineBuildOptions {
+  trend?: SkinObservationTag;
   /** Technique library to draw today's session from; empty means no technique step. */
   techniques?: readonly Technique[];
   /** Device-local calendar date (YYYY-MM-DD) used to rotate the technique session. */
@@ -549,7 +552,8 @@ export function buildSyntheticRoutine(
   const priceTieBreaker = 'lower' as const;
   const decisions = options.decisions ?? emptyProductDecisions;
   const notForMe = new Set(decisions.notForMe);
-  const rankedAll = rankEligibleProducts(catalog, profile, requestedTags, maxPriceCents, priceTieBreaker);
+  const score = (p:ProductCandidate,t:readonly SkinObservationTag[])=>relevance(analysis,t,p,options.trend);
+  const rankedAll = rankEligibleProducts(catalog, profile, requestedTags, maxPriceCents, priceTieBreaker,'USD',{relevance:score});
   const ranked = rankedAll.filter(({ product }) => !notForMe.has(product.id));
   const setAsideCount = rankedAll.length - ranked.length;
   const productCount = intake.routineProductCount ?? 4;
@@ -577,6 +581,8 @@ export function buildSyntheticRoutine(
   const pmSlots: RoutineSlot[] = holdTargetedSupport ? coreSlots : [...coreSlots, 'weekly'];
   const notes: string[] = ['Patch test one new product at a time and stop if irritation occurs.'];
 
+  if(options.trend && analysis.observationTags.includes(options.trend))
+    notes.push('A change in your saved photos gave a small preference to '+options.trend.replace('appearance.','').replaceAll('_',' ')+'. Lighting can affect scores.');
   notes.push(intake.budgetPreference === 'no_limit'
     ? 'Price does not limit this routine. Ingredient evidence and fit rank first; a lower price breaks equal ties.'
     : `Budget applied: ${budgetPreferenceLabels[intake.budgetPreference]}. Price never increases a product's evidence or match score.`);
@@ -666,7 +672,7 @@ export function buildSyntheticRoutine(
   const inRoutineIds = new Set(selected.map(({ entry }) => entry.product.id));
   const rankedForPicks = namedSamplesHidden
     ? []
-    : rankEligibleProducts(catalog, profile, requestedTags, maxPriceCents, priceTieBreaker, 'USD', { requireGoalMatch: false })
+    : rankEligibleProducts(catalog, profile, requestedTags, maxPriceCents, priceTieBreaker, 'USD', { requireGoalMatch: false, relevance:score })
       .filter(({ product }) => !notForMe.has(product.id));
   const pickedIds = new Set<string>();
   // Products already in the plan, plus earlier picks: a new pick must not
@@ -815,7 +821,14 @@ function matchesRole(product: ProductCandidate, role: SelectionRole): boolean {
     case 'protect': return product.routineSlot === 'protect';
     case 'cleanse': return product.routineSlot === 'cleanse';
     case 'hydrate': return product.routineSlot === 'hydrate' && !/\b(toner|essence|mist)\b/i.test(text);
-    case 'toner': return product.routineSlot === 'hydrate' && /\b(toner|essence|mist)\b/i.test(text) && !product.activeFamilies.includes('exfoliating-acid');
+    case 'toner': {
+      // The reviewed Hydrosoul mist has citric acid but no exfoliating use.
+      // Keep its active-family flags for eligibility and duplicate checks.
+      const mist = product.id==='inbluem-native-hydrosoul-cleansing-and-toning-mist'
+        && !/\b(glycolic|salicylic|mandelic|lactic) acid\b/i.test(text);
+      return product.routineSlot==='hydrate' && /\b(toner|essence|mist)\b/i.test(text)
+        && (mist || !product.activeFamilies.includes('exfoliating-acid'));
+    }
     case 'peptide': return product.routineSlot === 'support' && (advanced?.category === 'peptide' || product.activeFamilies.includes('peptide'));
     case 'exosome': return product.routineSlot === 'support' && Boolean(advanced && advanced.category !== 'peptide');
     case 'weekly': return product.routineSlot === 'weekly';
@@ -967,7 +980,7 @@ export function alternativeProductsFor(
   catalog: readonly ProductCandidate[],
   routine: Pick<BuiltRoutine, 'am' | 'pm'>,
   target: AlternativeTarget,
-  options: { ownedIds?: readonly string[]; decisions?: ProductDecisions; replacingProductId?: string | null; limit?: number } = {},
+  options: { trend?: SkinObservationTag; ownedIds?: readonly string[]; decisions?: ProductDecisions; replacingProductId?: string | null; limit?: number } = {},
 ): AlternativeProduct[] {
   if (namedProductsHiddenFor(intake)) return [];
   const decisions = options.decisions ?? emptyProductDecisions;
@@ -982,7 +995,7 @@ export function alternativeProductsFor(
     if (step.product) inRoutine.set(step.product.id, step.product);
   }
   const compareAgainst = [...inRoutine.values()].filter((product) => product.id !== options.replacingProductId);
-  const ranked = rankEligibleProducts(catalog, profile, requestedTags, maxPriceCents, priceTieBreaker, 'USD', { requireGoalMatch: false });
+  const ranked = rankEligibleProducts(catalog, profile, requestedTags, maxPriceCents, priceTieBreaker, 'USD', { requireGoalMatch: false, relevance:(p,t)=>relevance(analysis,t,p,options.trend) });
   return ranked
     .filter(({ product }) => (
       (!product.catalogState || product.catalogState === 'catalog_approved')
@@ -992,6 +1005,7 @@ export function alternativeProductsFor(
       && product.id !== options.replacingProductId
       && (target.kind === 'role' ? matchesRole(product, target.role) : Boolean(product.productTypes?.includes(target.interest)))
     ))
+    .filter(({product})=>!compareAgainst.some(other=>pairingRisk(product,other)))
     .slice(0, options.limit ?? MAX_ALTERNATIVES)
     .map(({ product, eligibility }) => ({
       product,

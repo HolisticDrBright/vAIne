@@ -12,6 +12,9 @@ export default function HowWePickScreen() {
       <Text style={styles.title}>How products and techniques are chosen</Text>
       <Text style={styles.subtitle}>vAIne is free to use at launch. If you buy through an affiliate link, we may earn a commission. Purchases are optional, and commissions never influence which products we recommend.</Text>
 
+      <InfoCard title="How photos affect the order" body="Clearer observations carry more weight than broad goals. A related facial area or ingredient can support a match. These are estimates. A face photo cannot confirm a diagnosis or predict how you will tolerate a product."/>
+      <InfoCard title="What changes next time" body="When you save scores, a change of five points or more over 7 to 31 days can slightly favor a current concern with the same analysis versions. This is a ranking preference, not a clinical threshold. Products you exclude stay out until you undo the choice."/>
+      <SecondaryButton label="See every catalog record" onPress={()=>router.push('/directory')}/>
       <View style={styles.list}>
         {HOW_WE_PICK_STEPS.map((step) => (
           <View key={step.title} style={styles.row}>
