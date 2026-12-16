@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Share, Text } from 'react-native';
 import { router } from 'expo-router';
 import { InfoCard, Screen, SecondaryButton } from '@/components/AppChrome';
 import { useLocalProfile } from '@/state/LocalProfileContext';
@@ -8,6 +8,7 @@ import { recordEvent } from '@/domain/profile/localProfile';
 import { toDateKey } from '@/domain/profile/planStreak';
 
 const programs = [
+  {name:'Seven-day consistency challenge',days:7,focus:'Log one familiar step today. A missed day never resets your progress.'},
   {
     name: 'Barrier comfort',
     days: 14,
@@ -38,6 +39,9 @@ export default function Programs() {
   const { program, experiment } = profile;
   const [initial, setInitial] = useState('Comfortable');
   const day = program ? daysSince(program.start) + 1 : 0;
+  const challengeDays = program ? new Set((profile.uses ?? [])
+    .filter(u=>u.day>=program.start && daysSince(u.day)>=0 && daysSince(program.start,new Date(u.day+'T12:00:00'))<program.days)
+    .map(u=>u.day)).size : 0;
   const trialDays = experiment ? daysSince(experiment.start) + 1 : 0;
   const logged = experiment
     ? new Set(
@@ -52,7 +56,7 @@ export default function Programs() {
         (program ? (
           <>
             <InfoCard
-              title={program.name + ' · Day ' + day + ' of ' + program.days}
+              title={program.name + (day>program.days?' · Complete':' · Day ' + day + ' of ' + program.days)}
               body={
                 day >= program.days
                   ? 'Review your timeline and decide what to keep.'
@@ -63,12 +67,16 @@ export default function Programs() {
                       : (programs.find((p) => p.name === program.name)?.focus ?? 'Log your routine.')
               }
             />
-            <SecondaryButton label="View progress" onPress={() => router.navigate('/timeline')} />
+            {program.name===programs[0].name && <>
+              <InfoCard title={challengeDays+' of 7 days logged'} body="Invite a friend with a text-only challenge. No photos, product names or progress data are included."/>
+              <SecondaryButton label="Share invitation" onPress={()=>void Share.share({message:'Join me for a week of simple skincare with vAIne. Pick one familiar routine step and log it each day for seven days.'})}/>
+            </>}
+            <SecondaryButton label="View progress"  onPress={() => router.navigate('/timeline')} />
             <SecondaryButton
-              label="Finish program"
+              label={day>=program.days?'Finish program':'End program early'}
               onPress={() =>
                 void updateProfile((p, now) =>
-                  recordEvent({ ...p, program: undefined }, now, 'Finished · ' + program.name),
+                  recordEvent({ ...p, program: undefined }, now, (day>=program.days?'Finished · ':'Ended early · ') + program.name),
                 )
               }
             />
