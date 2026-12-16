@@ -1,7 +1,8 @@
 import { requireOptionalNativeModule } from 'expo';
+import { explainPlan } from '@/domain/profile/concierge';
 import { colors } from '@/theme';
 import { useState } from 'react';
-import { TextInput } from 'react-native';
+import { TextInput, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { InfoCard, Screen, SecondaryButton } from '@/components/AppChrome';
 import { useLocalProfile } from '@/state/LocalProfileContext';
@@ -20,8 +21,8 @@ export default function Coach() {
   const plan = routineFor(profile, products);
   const [thread, setThread] = useState<{ question: string; response: string }[]>([]);
   const [working, setWorking] = useState(false);
-  async function ask() {
-    const input = question.trim();
+  async function ask(prompt=question) {
+    const input = prompt.trim();
     if (!input || working) return;
     setWorking(true);
     const context = thread
@@ -29,7 +30,8 @@ export default function Coach() {
       .map((t) => t.question)
       .join('')
       .slice(-300);
-    const topic = await model
+    const direct = explainPlan(input,context,profile,products,plan);
+    const topic = direct ? undefined : await model
       ?.coachTopic?.('Previous: ' + context + ' Latest: ' + input)
       .catch(() => undefined);
     const route =
@@ -37,7 +39,7 @@ export default function Coach() {
       ['morning', 'evening', 'overlap', 'shelf', 'budget', 'history', 'refill', 'progress'].includes(topic)
         ? topic
         : input;
-    setThread((t) => [...t.slice(-5), { question: input, response: answer(route) }]);
+    setThread((t) => [...t.slice(-5), { question: input, response: direct ?? answer(route) }]);
     setQuestion('');
     setWorking(false);
   }
@@ -92,6 +94,11 @@ export default function Coach() {
   }
   return (
     <Screen title="Routine coach" back>
+      <View style={{backgroundColor:colors.panel,borderRadius:24,padding:22,gap:10}}>
+        <Text style={{color:colors.gold,fontSize:11,letterSpacing:2}}>PRIVATE SESSION</Text>
+        <Text style={{color:colors.text,fontSize:30,fontFamily:'Georgia'}}>Your skin, explained</Text>
+        <Text style={{color:colors.muted}}>{profile.shelf?.length??0} shelf items · {plan ? (profile.lastCheckIn?.mode==='live'?'Personal routine':'Sample routine'):'No plan yet'}</Text>
+      </View>
       <InfoCard
         title="On-device guide"
         body="On supported iPhones, Apple Intelligence identifies your topic. Answers use saved records and fixed rules. This guide cannot assess medical concerns. Questions stay on this device."
@@ -99,7 +106,7 @@ export default function Coach() {
       {thread.map((t, i) => (
         <InfoCard key={i} title={t.question} body={t.response} />
       ))}
-      <TextInput
+      <TextInput returnKeyType="send" onSubmitEditing={()=>void ask()}
         maxLength={500}
         editable={!working}
         placeholderTextColor={colors.muted}
@@ -118,6 +125,9 @@ export default function Coach() {
       <SecondaryButton label={working ? 'Checking…' : 'Ask coach'} onPress={() => void ask()} />
       {thread.length > 0 && <SecondaryButton label="Clear conversation" onPress={() => setThread([])} />}
       {[
+        'Why did you choose my moisturizer?',
+        'Is there a cheaper cleanser?',
+        'What ingredients are in my serum?',
         'What is my morning routine?',
         'What should I use tonight?',
         'What is missing from my shelf?',
@@ -125,7 +135,7 @@ export default function Coach() {
         'What changed recently?',
         'How does my budget work?',
       ].map((q) => (
-        <SecondaryButton key={q} label={q} onPress={() => setQuestion(q)} />
+        <SecondaryButton key={q} label={q} onPress={() => void ask(q)} />
       ))}
       <SecondaryButton label="Compare products" onPress={() => router.push('/compare-products')} />
     </Screen>

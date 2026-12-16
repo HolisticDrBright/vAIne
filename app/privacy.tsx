@@ -163,6 +163,9 @@ export default function PrivacyScreen() {
           )
         }
       />
+      <InfoCard title="Using vAIne" body="vAIne describes cosmetic appearance. It cannot diagnose a condition or verify a product is safe for you. Confirm the current package ingredients. Keep your account private and use only your own photos. Optional purchases are handled by the retailer under its terms."/>
+      <InfoCard title="Photo processing" body="With your permission, live check-ins send images through the vAIne backend to Anthropic. The app saves the photo-free result to your account. Device backups may include photos you explicitly save. Guest data can be seen by other users of this device."/>
+      <InfoCard title="Commercial relationships" body="vAIne may receive commission when you follow an affiliate link and buy a product. Commission does not influence matching. Prices, formulas and availability may change. Contact info@holisticdrbright.com for privacy or support requests."/>
     </Screen>
   );
 }
