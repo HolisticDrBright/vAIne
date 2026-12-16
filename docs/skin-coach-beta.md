@@ -19,6 +19,10 @@ Run `node scripts/catalog-audit.mjs` for the queue or pass a search term to narr
 
 ## Aggregate reporting
 
-Pipe one monthly JSON object into `node scripts/affiliate-report.mjs`. Required integer fields are activeUsers, clicks, orders, repeatOrders, salesCents, commissionCents, reversalsCents, analysisCostCents and otherCostCents. Use USD and the same period throughout. Enter gross commissions before reversals. The output is a local summary for manual review. No network connector or automated payout reconciliation runs here.
+Pipe one monthly JSON object into `node scripts/affiliate-report.mjs`. Required integer fields are activeUsers, clicks, orders, repeatOrders, salesCents, commissionCents, reversalsCents, analysisCostCents and otherCostCents. Use USD and the same period throughout. Enter gross commissions before reversals. The output is a local summary for manual review. There is no automated payout reconciliation. Use the optional reporter below to post a verified month.
+
+## Bright OS
+
+From the local dashboard host, supply AGENT_API_TOKEN through the dashboard environment only. Keep it out of Expo. Run `node scripts/bright-os-affiliates.mjs` to check the connection without writing. A signed-in owner must first create exactly one vAIne brand. To import verified monthly aggregate totals, pipe the same JSON input into `node scripts/bright-os-affiliates.mjs --publish YYYY-MM`. This writes a dedicated vaineAffiliateMonths metric, preserves other metrics, verifies returned totals and refuses to replace an existing month. It leaves weekly revenue and costs alone. Avoid concurrent edits during import.
 
 Review contribution after costs and returns alongside retention. Do not share raw photos, personal identifiers, notes or health information with affiliate networks.
