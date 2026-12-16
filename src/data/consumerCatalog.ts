@@ -1,3 +1,4 @@
+import { sunOptions } from './sunOptions';
 import { approvedAddition } from './reviewQueue';
 import formulaReview from './formulaReview.json';
 import priceReview from './catalogPrices.json';
@@ -21,7 +22,9 @@ import { commercialBrandOverrides, commercialCatalogOverrides } from './commerci
  * the clearly labeled synthetic samples in `prototypeCatalog.ts`. See
  * docs/consumer-catalog.md for the format and the import workflow.
  */
-export const consumerCatalogEntries: readonly unknown[] = generatedEntries.map((raw) => {
+const existing=generatedEntries.map((raw) => {
+  const sunscreen=sunOptions.find(s=>s.productId===raw.productId);
+  if(sunscreen)return sunscreen;
   const addition = approvedAddition(raw);
   if (addition) return addition;
   // Exact SKU matches only. Formula evidence cannot approve or unblock a product.
@@ -47,3 +50,7 @@ export const consumerCatalogEntries: readonly unknown[] = generatedEntries.map((
   const withCommercialLink = override ? { ...withBrandCommercialLink, ...override } : withBrandCommercialLink;
   return betaCatalogTestingEnabled ? applyBetaCatalogTestingOverride(withCommercialLink) : withCommercialLink;
 });
+
+export const consumerCatalogEntries: readonly unknown[] = [
+  ...existing,...sunOptions.filter(s=>!generatedEntries.some(raw=>raw.productId===s.productId)),
+];

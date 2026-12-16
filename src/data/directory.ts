@@ -1,5 +1,6 @@
 import { isPriceStale, type CatalogEntry } from '../domain/catalog/catalogEntry';
 import { consumerCatalogEntries } from './consumerCatalog';
+import sunscreens from './sunReview.json';
 import holds from './reviewReasons.json';
 import review from './formulaReview.json';
 import { assessConsumerVisibility, catalogEntrySchema } from '../domain/catalog/catalogEntry';
@@ -41,13 +42,15 @@ export function directory(now:string, query='', filter='All', area='All care') {
     const items = (record?.ingredients ?? row.keyIngredients).filter(x=>!/NOT_PUBLISHED|not listed/i.test(x));
     const index = [row.brand,row.productName,row.category,...items].join(' ').toLowerCase();
     if (!terms.every(t=>index.includes(t))) return [];
-    const hold=(holds as Record<string,string>)[row.productId];
+    const sun=sunscreens.find(s=>s.id===row.productId);
+    const hold=sun ? row.blocker : (holds as Record<string,string>)[row.productId];
     const reason = group==='Routine' ? 'Available for matching. Individual filters still apply.'
       : hold ? hold
+      : sun && group==='Other care' ? 'Body sunscreen · Open area routines for body and outdoor options.'
       : group==='Other care' ? (row.productKind==='bundle'?'The kit is listed as a set. Review its individual formulas separately.':row.productKind==='travel_size'?'Travel format. Check the exact label against the standard size before substituting.':'Body care is listed separately from facial routines.')
       : group==='Research' ? 'Research only. Product review is incomplete.'
       : 'Unavailable for recommendations. Identity, review, scope or availability requirements are unmet.';
-    const source = record ? [record.source, review.reviewed,record.note].filter(Boolean).join(' · ')
+    const source = sun ? 'Brand and US Drug Facts · '+sun.size+' · 2026-12-15' : record ? [record.source, review.reviewed,record.note].filter(Boolean).join(' · ')
       : 'Workbook notes · May be incomplete';
     const price=visible && row.catalogState==='catalog_approved' && !isPriceStale(row,now) && row.approximatePriceCents!==null
       ? row.currencyCode+' '+(row.approximatePriceCents/100).toFixed(2):null;

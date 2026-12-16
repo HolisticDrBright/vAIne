@@ -119,7 +119,7 @@ test('all reviewed additions have pinned formulas, one-time USD prices and ordin
 test('specialty filters have results and every hold has a specific reason',()=>{
   for(const area of careAreas)expect(directory(now,'','All',area).length,area).toBeGreaterThan(0);
   const held=directory(now).filter(r=>r.group==='Research'||r.group==='On hold');
-  expect(held).toHaveLength(59);
+  expect(held).toHaveLength(61);
   expect(held.every(r=>!r.reason.includes('review is incomplete')&&!r.reason.includes('requirements are unmet'))).toBe(true);
   expect(directory(now,'','Routine','Devices')).toHaveLength(0);
 });

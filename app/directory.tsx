@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Linking, ScrollView, Pressable, Text, TextInput, View } from 'react-native';
 import { Screen, SecondaryButton } from '@/components/AppChrome';
 import { colors } from '@/theme';
 import { router } from 'expo-router';
@@ -9,6 +9,7 @@ import { routineFor } from '@/domain/profile/coach';
 import { withProductDecision } from '@/domain/profile/localProfile';
 import { budgetPreferenceLabels, requestedTagsFor } from '@/domain/recommendations/routineBuilder';
 import { selectionReason } from '@/domain/catalog/selectionReason';
+import sunReview from '@/data/sunReview.json';
 import { directory, careAreas } from '@/data/directory';
 
 export default function Directory() {
@@ -45,6 +46,7 @@ export default function Directory() {
   if(group==='For me')rows.sort((a,b)=>Number(options.get(b.row.productId)?.startsWith('Matches'))-Number(options.get(a.row.productId)?.startsWith('Matches')));
   return <Screen title="All products" back>
     <Text style={{color:colors.muted}}>Search the full research index. Only routine candidates can enter a plan, subject to your preferences. Check the current label before use.</Text>
+    <SecondaryButton label="Open area routines" onPress={()=>router.push('/area-care')}/>
     <ScrollView horizontal showsHorizontalScrollIndicator={false}>
       {careAreas.map(a=><Pressable key={a} accessibilityRole="button" accessibilityState={{selected:a===area}}
         style={{padding:14,borderRadius:18,marginRight:6,backgroundColor:area===a?colors.sageWash:colors.panel}}
@@ -68,6 +70,7 @@ export default function Directory() {
       onPress={()=>router.navigate('/routine-intake')}/>}
     {group==='For me' && <Text style={{color:colors.muted}}>Each choice is checked separately against your latest live check-in, preferences and routine limits. Prioritizing one can replace another step. Complete a live check-in and preferences to see choices.</Text>}
     {rows.slice(0,limit).map(({row,group:state,reason,source,items,price})=>{
+      const label=sunReview.find(s=>s.id===row.productId)?.label;
       const product=catalog.products.find(p=>p.id===row.productId && p.catalogState==='catalog_approved');
       return (
       <Pressable key={row.productId} accessibilityRole="button" accessibilityState={{expanded:open===row.productId}}
@@ -86,6 +89,7 @@ export default function Directory() {
             }}/>}
           {group==='Related research' && <Text style={{color:colors.muted}}>Shared topics · {row.skinConcernTags.filter(tag=>goals.includes(tag)).map(tag=>tag.replace('appearance.','').replaceAll('_',' ')).join(', ')}</Text>}
           <Text style={{color:colors.muted}}>{source}</Text>
+          {label && <SecondaryButton label="Read US Drug Facts" onPress={()=>void Linking.openURL(label).catch(()=>Alert.alert('Check the package','The label could not be opened.'))}/>}
           <Text selectable style={{color:colors.text,lineHeight:21}}>{items.join(', ') || 'No formula on file'}</Text>
         </>}
       </Pressable>);})}

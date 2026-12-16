@@ -102,6 +102,10 @@ export const localProfileSchema = z.object({
   uses: z.array(z.object({ day: z.string(), key: z.string().max(200), name: z.string().max(140) })).max(3000).optional(),
   program: z.object({ name: z.string(), start: z.string(), days: z.number().int().positive() }).optional(),
   experiment: z.object({ name: z.string(), start: z.string(), initial: z.string() }).optional(),
+  areaChecks: z.object({
+    day:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    done:z.array(z.string().regex(/^[a-z0-9-]{1,60}$/)).max(80),
+  }).strict().optional(),
   readings: z.array(z.object({
     at: z.string().datetime({ offset: true }),
     model: z.string(), prompt: z.string(),
@@ -155,7 +159,7 @@ export function parseLocalProfile(input: unknown): LocalProfile | null {
 }
 
 export function isProfileEmpty(profile: LocalProfile): boolean {
-  return !profile.readings?.length && !profile.program && !profile.experiment && !profile.uses?.length && !profile.shelf?.length && !profile.timeline?.length && profile.routineIntake === null
+  return !profile.areaChecks?.done.length && !profile.readings?.length && !profile.program && !profile.experiment && !profile.uses?.length && !profile.shelf?.length && !profile.timeline?.length && profile.routineIntake === null
     && profile.lastCheckIn === null
     && profile.consentDefaults === null
     && profile.reminder === null

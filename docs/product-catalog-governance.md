@@ -55,3 +55,9 @@ The owner authorized US products from the named brands only after identity, ingr
 Use the directory to distinguish facial candidates, other care and research records. User-selected filters remain in force. Foreign-currency products cannot be evaluated against USD limits. Keep the reasons in src/data/reviewReasons.json aligned with catalog holds as new information arrives. The directory tests check coverage. Devices, ingestible products and unsplit kits stay outside facial product matching.
 
 Run the catalog and personalization tests after a workbook refresh. Check that brand-specific labels, allowed slots, AM and PM timing, formula matching, commercial controls and budget limits still hold before distributing a build.
+
+## Dedicated care areas and US sun review
+
+Area checklists are selected by the user. They do not assign body conditions from facial photos. Each area option is checked separately. No named option is supplied when there is no eligible product. The device path uses the technique library and requires saved screening answers, the selected tool and a manual review acknowledgement. No needling protocol is provided.
+
+The review file retains product and Drug Facts URLs, size, price in cents and declared ingredients. Hero's label text spells the green tea species differently from the brand page. Its structured DailyMed record identifies green tea leaf. Badger's package declares sunflower oil, beeswax and tocopherol. OneSkin BODY has 14% zinc oxide. The body formulas are restricted to body use. Hold conflicting tinted face formulas and unconfirmed reformulations. No affiliate links are added.

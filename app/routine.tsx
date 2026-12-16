@@ -502,6 +502,7 @@ export default function RoutineScreen() {
         </View>
       </View>
 
+      <SecondaryButton label="Neck, body, eyes, lips, sun and devices" onPress={()=>router.push('/area-care')}/>
       <SecondaryButton label="Explore every product and category" onPress={()=>router.push('/directory')}/>
       {totalCap !== null ? <InfoCard title="Estimated new spending" body={`${(spend / 100).toFixed(2)} of your ${totalCap / 100} total budget. Each new product counts once, including shopping picks. Excludes tax and delivery.`} /> : null}
       <InfoCard
