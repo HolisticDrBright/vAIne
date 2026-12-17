@@ -50,7 +50,8 @@ export default function ConsentScreen() {
   const { profile, status: profileStatus, updateProfile } = useLocalProfile();
   const { route, demoReason } = useAnalysisRuntime();
   const live = route === 'live';
-  const canContinue = analysis && !starting;
+  const canContinue = analysis && !starting && demoReason !== 'checking';
+  useEffect(() => { setAnalysis(false); }, [live]);
 
   // Only the optional progress choice is remembered as a default. The two
   // required choices are re-confirmed for every check-in.
@@ -70,6 +71,7 @@ export default function ConsentScreen() {
       temporaryDeviceStorage: true,
       progressTracking,
       researchUse: false,
+      analysisMode: live ? 'live' : 'synthetic_demo',
     });
     router.replace('/capture');
   };

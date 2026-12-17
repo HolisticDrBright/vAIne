@@ -136,7 +136,7 @@ export default function CompareScreen() {
               <Text style={styles.check}>{framing?.kind === 'matched' ? '☑' : '□'} Face distance and angle look similar</Text>
               <Text style={styles.check}>□ Makeup, filters, and expression are comparable</Text>
             </View>
-            <InfoCard title="No automatic conclusion" body="Differences can come from lighting, camera processing, positioning, products, or ordinary day-to-day variation. This beta does not calculate improvement." tone="lilac" />
+            <InfoCard title="No automatic conclusion" body="Differences can come from lighting, camera processing, positioning, products, or ordinary day-to-day variation. The comparison does not measure improvement." tone="lilac" />
           </>
         ) : (
           <InfoCard title="Current check-in is not comparison-enabled" body="The saved baseline remains available, but this check-in’s progress setting was off. vAIne will not present it as a follow-up comparison." tone="lilac" />

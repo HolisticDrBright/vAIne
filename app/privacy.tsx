@@ -52,7 +52,7 @@ export default function PrivacyScreen() {
         ? 'Your baseline and any saved follow-ups are stored in this app until you delete them.'
         : 'No longer-term progress baseline is stored.',
     ],
-    ['Research use', 'OFF', 'Unavailable in this beta and always separate.'],
+    ['Research use', 'OFF', 'Your photos are not submitted for research.'],
     [
       'Routine answers',
       routineProfile ? 'SAVED' : 'OFF',
@@ -108,13 +108,13 @@ export default function PrivacyScreen() {
     <Screen title="Privacy controls" back>
       <Text style={styles.title}>Your image is personal.</Text>
       <Text style={styles.subtitle}>
-        This beta keeps check-in photos in temporary app cache. A progress baseline is copied into longer-term
+        vAIne keeps check-in photos in temporary app cache. A progress baseline is copied into longer-term
         app storage only after optional consent and a second confirmation. On-device face detection may run to
         align facial-zone views: it does not identify you, its geometry stays in memory only, and it is
         deleted with the check-in. Routine answers and the last photo-free result are remembered on this
         device and deleted below. When live analysis is enabled and you consent, the app sends photos to the
         analysis service and its vision provider. The vAIne service handles the photos in memory for that
-        request; the photo-free result is kept in your account and removed with account deletion. The beta has
+        request; the photo-free result is kept in your account and removed with account deletion. vAIne has
         no analytics, advertising, or research pipeline.
       </Text>
       <View style={styles.list}>

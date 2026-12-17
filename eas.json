@@ -6,6 +6,8 @@
   },
   "build": {
     "production": {
+      "environment": "production",
+      "env": { "EXPO_PUBLIC_CATALOG_MODE": "approved_only" },
       "autoIncrement": true
     },
     "beta": {

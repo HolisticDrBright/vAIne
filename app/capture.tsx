@@ -95,6 +95,7 @@ export default function CaptureScreen() {
   }, []));
 
   const [exposure,setExposure]=useState('');
+  const live = session.consent?.analysisMode === 'live';
   const capturedAngles = new Set(session.captures.map((capture) => capture.angle));
   const currentAngle = REQUIRED_CAPTURE_ANGLES.find((angle) => !capturedAngles.has(angle));
   // The saved baseline photo for the angle being captured, shown faintly over
@@ -236,8 +237,8 @@ export default function CaptureScreen() {
     return (
       <Screen title="Camera permission" back>
         <Text style={styles.title}>Use your camera only when you choose</Text>
-        <Text style={styles.subtitle}>vAIne needs camera access for this local check-in. It does not request microphone access or upload the photos.</Text>
-        <InfoCard title="Permission boundary" body="Your phone controls this permission. Denying it does not affect any other part of the prototype." tone="green" />
+        <Text style={styles.subtitle}>Camera access lets you take three photos. Live analysis requires your permission before sending them. No microphone access is needed.</Text>
+        <InfoCard title="Permission boundary" body="Your phone controls this permission. Denying it does not affect your saved routines." tone="green" />
         {permission.canAskAgain
           ? <PrimaryButton label="Allow camera access" onPress={() => { void requestPermission(); }} />
           : <PrimaryButton label="Open device settings" onPress={() => { void Linking.openSettings(); }} />}
@@ -300,7 +301,7 @@ export default function CaptureScreen() {
       <Screen title="Capture complete" back>
         <Text style={styles.step}>3 OF 3 LOCAL PHOTOS</Text>
         <Text style={styles.title}>Your check-in is ready</Text>
-        <Text style={styles.subtitle}>All three temporary captures are held on this device. This beta will show synthetic demonstration results—it will not analyze your face.</Text>
+        <Text style={styles.subtitle}>{live ? 'Your three photos are still on this device. Continue to send them through vAIne to Anthropic for AI analysis. Your account saves the result without the photos.' : 'This sample uses fictional results. Your photos stay on this device and are not analyzed.'}</Text>
         <View style={styles.thumbnailRow}>
           {REQUIRED_CAPTURE_ANGLES.map((angle) => {
             const capture = session.captures.find((item) => item.angle === angle);
@@ -328,7 +329,7 @@ export default function CaptureScreen() {
           <>
             <InfoCard
               title={`Optional: ${detailRequests.length} close-up ${detailRequests.length === 1 ? 'photo' : 'photos'} suggested`}
-              body={`${detailRequests[0].reason} Close-ups stay on this device like every other capture.`}
+              body={`${detailRequests[0].reason} Optional close-ups stay on this device.`}
               tone="lilac"
             />
             {nextDetailGroup ? (
@@ -342,8 +343,8 @@ export default function CaptureScreen() {
           </>
         ) : null}
 
-        <InfoCard title="No upload occurred" body="The photos remain temporary local files. You can delete them on the next screen or from Privacy controls." tone="green" />
-        <PrimaryButton label="View demonstration results" onPress={continueToResults} />
+        <InfoCard title="Before you continue" body="Delete and cancel to discard these photos without sending them." tone="green" />
+        <PrimaryButton label={live ? 'Send three photos for analysis' : 'View sample results'} onPress={continueToResults} />
         <SecondaryButton label="Delete and cancel" onPress={() => { void cancelCheckIn(); }} />
         <LegalNote />
       </Screen>
@@ -437,7 +438,7 @@ export default function CaptureScreen() {
       {currentAngle === 'front' ? (
         <InfoCard
           title="On-device face check"
-          body="Face detection runs entirely on this phone to check framing and align facial zones. It does not identify you, and neither the photo nor the face geometry is uploaded or stored beyond this check-in."
+          body="Face detection runs entirely on this phone to check framing and align facial zones. It does not identify you, and face geometry stays on this phone. Only live analysis sends the three photos after confirmation."
           tone="green"
         />
       ) : null}

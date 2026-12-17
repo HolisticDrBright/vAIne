@@ -18,6 +18,7 @@ export interface CaptureConsent {
   temporaryDeviceStorage: boolean;
   progressTracking: boolean;
   researchUse: false;
+  analysisMode: 'live' | 'synthetic_demo';
 }
 
 export interface LocalCapture {
