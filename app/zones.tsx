@@ -73,12 +73,12 @@ export default function ZonesScreen() {
 
       <View style={styles.summary}>
         <View style={styles.summaryCopy}>
-          <Text style={styles.summaryEyebrow}>{live ? 'ANALYZED APPEARANCE' : frontPhoto ? 'FICTIONAL SAMPLE · NOT CALCULATED FROM PHOTO' : presentation.focus.toUpperCase()}</Text>
+          <Text style={styles.summaryEyebrow}>{live ? (observation ? 'ANALYZED APPEARANCE' : 'NOT SCORED') : frontPhoto ? 'FICTIONAL SAMPLE · NOT CALCULATED FROM PHOTO' : presentation.focus.toUpperCase()}</Text>
           <Text style={styles.title}>{presentation.label}</Text>
-          <Text style={styles.body}>{observation?.observation ?? (live ? 'No observation was recorded for this zone.' : 'No sample observation is available for this zone.')}</Text>
-          <Text style={styles.confidence}>Presentation confidence {Math.round((observation?.confidence ?? 0) * 100)}%</Text>
+          <Text style={styles.body}>{observation?.observation ?? (live ? 'No reliable observation for this zone. Try again with even light and a clear view.' : 'No sample observation is available for this zone.')}</Text>
+          {observation ? <Text style={styles.confidence}>Model confidence {Math.round(observation.confidence * 100)}%</Text> : null}
         </View>
-        <ScoreRing score={observation?.appearanceScore ?? 0} compact />
+        {observation ? <ScoreRing score={observation.appearanceScore} compact /> : null}
       </View>
 
       <InfoCard
@@ -96,10 +96,10 @@ export default function ZonesScreen() {
             : 'Zone markers describe what is visible in fictional sample data—not underlying health, identity, age, or a diagnosis.'}
         tone="lilac"
       />
-      <PrimaryButton
+      {observation ? <PrimaryButton
         label={`Zoom into ${presentation.label}`}
         onPress={() => router.push({ pathname: '/zone-detail', params: { zone: selectedZone } })}
-      />
+      /> : null}
       <SecondaryButton label="Build today’s routine" onPress={() => router.push('/routine-intake')} />
       {live && <View>
         <Text style={styles.body}>Does this match what you see?</Text>

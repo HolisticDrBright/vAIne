@@ -39,7 +39,7 @@ export default function OverviewScreen() {
   const remembered = analysis.source === 'remembered';
   const live = analysis.record?.mode === 'live';
   const confidenceBand = getConfidenceBand(result.overallConfidence);
-  const confidencePercent = Math.round(result.overallConfidence * 100);
+
   const lead = leadObservations(result);
   const metrics = [
     { label: 'Hydration look', value: result.appearanceScores.hydrationLook },
@@ -111,13 +111,13 @@ export default function OverviewScreen() {
       <View style={styles.lead}>
         <View style={styles.ringColumn}>
           <ScoreRing score={result.appearanceScores.overall} size="small" />
-          <Text style={styles.ringCaption}>{confidenceBand.toUpperCase()} CONFIDENCE · {confidencePercent}%</Text>
+          <Text style={styles.ringCaption}>{confidenceBand.toUpperCase()} MODEL CONFIDENCE</Text>
         </View>
         <View style={styles.copy}>
           <Text style={styles.eyebrow}>APPEARANCE INDEX</Text>
           <Text style={styles.snapshotTitle}>{live ? 'A rough overall index' : 'Balanced, with two support opportunities'}</Text>
           <Text style={styles.body}>{result.summary}</Text>
-          <Text style={styles.body}>The index summarises the five appearance areas below. It is not a health measure and moves with lighting, so read it with its confidence, not on its own.</Text>
+          <Text style={styles.body}>Lighting and angle can shift these estimates. Model confidence describes uncertainty, not clinical accuracy. Repeat under similar conditions before drawing conclusions.</Text>
         </View>
       </View>
 

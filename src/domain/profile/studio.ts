@@ -34,7 +34,7 @@ export function review(profile: LocalProfile, month: string) {
   const next = profile.lastCheckIn?.mode === 'live' && profile.lastCheckIn.result.professionalReview.recommended
     ? 'Follow the professional review guidance in your latest result before changing your routine.'
     : days < 4 ? 'Few days were logged. Try a smaller routine and mark each completed day before adding steps.'
-    : focus?.key === 'hydrationLook' && focus.change < 0
+    : focus?.key === 'hydrationLook' && focus.change <= -5
     ? 'Review your existing moisturizer step and repeat the photo in matching light before changing products.'
     : 'Keep familiar steps consistent. If you change a product, log one change at a time.';
   return { days, rows, latest, first, changes, next };

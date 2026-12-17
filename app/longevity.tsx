@@ -41,7 +41,7 @@ export default function Longevity() {
           <Text style={{fontSize:12,color:colors.muted}}>{date(r.at)}</Text>
         </View>)}
       </ScrollView>}
-      <Text style={{color:colors.muted}}>Photo estimates vary with lighting and angle. Charts group the same model and prompt. These scores do not measure biological age.</Text>
+      <Text style={{color:colors.muted}}>Repeat in the same light, at the same distance and angle. A small score change can reflect camera variation. Charts group the same model and prompt. These scores do not measure biological age.</Text>
     </View>
     <InfoCard title="Your private history" body="Save up to 60 sets of scores, dates and analysis versions on this device. The oldest rolls off first. No photos are added here. Guest history is visible to others using this profile."/>
     {check?.mode==='live' && check.qualityDecision==='accepted' && !saved &&
@@ -52,7 +52,7 @@ export default function Longevity() {
     <InfoCard title={month.toLocaleDateString(undefined,{month:'long',year:'numeric'})+' review'}
       body={summary.days+' routine days logged · '+summary.rows.length+' saved check-ins\n\n'+
       (summary.changes.length ? date(summary.first.at)+' to '+date(summary.latest.at)+' · score changes\n'+
-       summary.changes.map(c=>metrics[c.key]+'   '+delta(c.change)).join('\n') :
+       summary.changes.map(c=>metrics[c.key]+'   '+delta(c.change)+(Math.abs(c.change)<5?' · small shift, recheck':' · confirm in similar light')).join('\n') :
        'Save comparable check-ins on two different days this month for changes.')+'\n\n'+summary.next}/>
     <SecondaryButton label="Previous month" onPress={()=>setOffset(offset-1)}/>
     {offset<0 && <SecondaryButton label="Next month" onPress={()=>setOffset(offset+1)}/>}

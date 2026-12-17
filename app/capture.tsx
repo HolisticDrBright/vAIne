@@ -95,6 +95,7 @@ export default function CaptureScreen() {
   }, []));
 
   const [exposure,setExposure]=useState('');
+  const [reviewedExposure,setReviewedExposure]=useState(false);
   const live = session.consent?.analysisMode === 'live';
   const capturedAngles = new Set(session.captures.map((capture) => capture.angle));
   const currentAngle = REQUIRED_CAPTURE_ANGLES.find((angle) => !capturedAngles.has(angle));
@@ -139,6 +140,7 @@ export default function CaptureScreen() {
 
     try {
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.85, skipProcessing: false });
+      setReviewedExposure(false);
       setExposure(await exposureReader?.exposureHint?.(photo.uri).catch(()=> '') ?? '');
       const reasons = assessCaptureMetadata(photo);
       if (reasons.length) {
@@ -155,7 +157,7 @@ export default function CaptureScreen() {
       }
 
       // On-device only: face bounds and landmarks for alignment. No identity
-      // features run, and neither the photo nor the geometry leaves the phone.
+      // features run. Geometry stays local. Photo transmission requires consent.
       const detection = await faceDetector.detect({
         uri: photo.uri,
         width: photo.width,
@@ -288,8 +290,10 @@ export default function CaptureScreen() {
         {pending.kind === 'angle' ? null : (
           <Text style={styles.subtitle}>Check that the area is sharp, evenly lit, and fills the frame.</Text>
         )}
-        <PrimaryButton label="Use this photo" onPress={() => { void usePendingPhoto(); }} />
-        <SecondaryButton label="Retake" onPress={() => { void discardPending(); }} />
+        <PrimaryButton label={exposure && !reviewedExposure ? 'Retake in better light' : 'Use this photo'}
+          onPress={() => { if (exposure && !reviewedExposure) void discardPending(); else void usePendingPhoto(); }} />
+        {!!exposure && !reviewedExposure && <SecondaryButton label="I can see clear skin detail" onPress={() => setReviewedExposure(true)} />}
+        {(!exposure || reviewedExposure) && <SecondaryButton label="Retake" onPress={() => { void discardPending(); }} />}
         <LegalNote />
       </Screen>
     );

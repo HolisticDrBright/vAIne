@@ -1,3 +1,4 @@
+import { filterLiveObservations, qualityRetake } from '../domain/analysis/qualityPolicy';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import {
   buildAnalysisRecord,
@@ -117,7 +118,9 @@ export function createLiveSkinAnalysisService(deps: LiveAnalysisDeps): SkinAnaly
       // Never trust the wire: re-validate against the same strict schema.
       const validated = skinAnalysisSchema.safeParse(payload.record.result);
       if (!validated.success) return failure(request.analysisId, 'invalid_result');
-      const result = validated.data;
+      const result = filterLiveObservations(validated.data);
+      const retake = result.professionalReview.recommended ? null : qualityRetake(result);
+      if (retake) return {kind:'retake_required', analysisId:request.analysisId, imageQuality:{...result.imageQuality, usable:false, retakeInstruction:retake}, instruction:retake};
       const classification = classifyValidatedResult(result);
       if (classification.decision === 'retake_requested') {
         return { kind: 'retake_required', analysisId: request.analysisId, imageQuality: result.imageQuality, instruction: classification.instruction };
