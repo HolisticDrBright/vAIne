@@ -16,9 +16,9 @@ import {
  */
 const STORAGE_KEY = 'vaine.local-profile.v1';
 
-export async function loadLocalProfile(): Promise<LocalProfile> {
+export async function loadLocalProfile(owner = 'guest'): Promise<LocalProfile> {
   try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
+    const raw = await AsyncStorage.getItem(STORAGE_KEY + '.' + owner);
     if (!raw) return emptyLocalProfile;
     return parseLocalProfile(JSON.parse(raw)) ?? emptyLocalProfile;
   } catch {
@@ -26,17 +26,17 @@ export async function loadLocalProfile(): Promise<LocalProfile> {
   }
 }
 
-export async function saveLocalProfile(profile: LocalProfile): Promise<void> {
+export async function saveLocalProfile(profile: LocalProfile, owner = 'guest'): Promise<void> {
   // Serialize through the parser so only the allow-listed shape is written.
   const validated = parseLocalProfile(profile);
   if (!validated) throw new Error('The local profile could not be saved in a photo-free form.');
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(validated));
+  await AsyncStorage.setItem(STORAGE_KEY + '.' + owner, JSON.stringify(validated));
 }
 
-export async function clearLocalProfile(): Promise<void> {
-  try {
-    await AsyncStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Removing an absent key is still a successful deletion.
-  }
+export async function clearLocalProfile(owner = 'guest'): Promise<void> {
+  await AsyncStorage.removeItem(STORAGE_KEY + '.' + owner);
+}
+
+export async function clearLegacyProfile(){
+ await AsyncStorage.removeItem(STORAGE_KEY);
 }

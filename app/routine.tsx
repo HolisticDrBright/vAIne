@@ -1,12 +1,12 @@
+import { monthlyFocus, signals } from '@/domain/recommendations/personalization';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { InfoCard, LegalNote, PrimaryButton, Screen, SecondaryButton } from '@/components/AppChrome';
 import { ProductPurchaseLink } from '@/components/ProductPurchaseLink';
 import { ProductProtocolDetails } from '@/components/ProductProtocolDetails';
 import { AdvancedProductEvidenceDetails } from '@/components/AdvancedProductEvidenceDetails';
 import { catalogSourceLabels, getRoutineCatalog } from '@/data/routineCatalog';
-import { betaCatalogTestingEnabled } from '@/data/betaCatalogTesting';
 import { assessProductEvidence, ingredientEvidenceGradeLabels } from '@/domain/recommendations/evidenceRanking';
 import {
   alternativeProductsFor,
@@ -26,7 +26,7 @@ import {
 import { describeProductType, pluralProductType } from '@/domain/recommendations/productTypes';
 import { summarizeHeldBack } from '@/domain/catalog/catalogAdapter';
 import { formatReminderTime } from '@/domain/profile/checkInReminder';
-import { productDecisionsOf, withPlanDayDone, withProductDecision, withProductSwap, type ProductDecision } from '@/domain/profile/localProfile';
+import { recordEvent, productDecisionsOf, withPlanDayDone, withProductDecision, withProductSwap, type ProductDecision } from '@/domain/profile/localProfile';
 import { computeStreak, emptyPlanLog, toDateKey } from '@/domain/profile/planStreak';
 import { techniqueLibrary } from '@/data/techniqueLibrary';
 import { noTechniqueReasonCopy } from '@/domain/techniques/dailyTechnique';
@@ -134,7 +134,7 @@ function AlternativesList({ alternatives, replacingId, decisions, onUseInstead, 
             {item.inRoutine ? <Text style={styles.productNote}>Already a step in today’s routine.</Text> : null}
             {item.product.cautionNote ? <Text style={styles.productCaution}>Caution: {item.product.cautionNote}</Text> : null}
             <View style={styles.decisionBar}>
-              {replacingId ? (
+              {replacingId && !item.sharedActives.length && !item.inRoutine ? (
                 <Pressable accessibilityRole="button" onPress={() => onUseInstead(item.product.id, replacingId)} style={[styles.decisionButton, styles.decisionButtonPrimary]}>
                   <Text style={styles.decisionTextPrimary}>Use this instead</Text>
                 </Pressable>
@@ -159,6 +159,13 @@ function AlternativesList({ alternatives, replacingId, decisions, onUseInstead, 
 }
 
 function RoutineStepCard({ step, index, fictional, suggested, choice }: { step: BuiltRoutineStep; index: number; fictional: boolean; suggested: boolean; choice: ChoiceProps }) {
+  const {analysis} = useAnalysisSession();
+  const {updateProfile}=useLocalProfile();
+  const selected=step.product;
+  const factors=selected && analysis.result ? step.matchedTags.map(tag=>signals(analysis.result!,tag,selected)) : [];
+  const zones=[...new Set(factors.flatMap(x=>x.zones))];
+  const ingredients=[...new Set(factors.flatMap(x=>x.ingredient?[x.ingredient]:[]))];
+  const alternative=choice.alternatives?.find(x=>!x.sharedActives.length && !x.inRoutine);
   const formattedPrice = step.product
     ? formatPrice(step.product.listPriceCents, step.product.currencyCode)
     : null;
@@ -187,9 +194,16 @@ function RoutineStepCard({ step, index, fictional, suggested, choice }: { step: 
               <Text style={styles.productPrice}>{formattedPrice}</Text>
             </View>
             <Text style={styles.productName}>{step.product.productName}</Text>
+            {!!zones.length && <Text style={styles.matchReason}>Related photo areas · {zones.join(', ')}</Text>}
+            {!!ingredients.length && <Text style={styles.matchReason}>Relevant ingredients · {ingredients.join(', ')}</Text>}
+            {alternative && <Text style={styles.productNote}>Compared with {alternative.product.productName} · {step.matchedTags.length} matching signals here and {alternative.matchedTags.length} there. {inProtocol?'You prioritized this product.':'Evidence, confidence, budget and owned products also count.'}</Text>}
+            {selected && !fictional && <View style={styles.decisionBar}>
+              <SecondaryButton label="Works well · prioritize" onPress={()=>choice.onDecide(selected.id,'in_protocol')}/>
+              <SecondaryButton label="Irritated me · exclude" onPress={()=>void updateProfile((p,at)=>recordEvent(withProductDecision(p,selected.id,'not_for_me',at),at,'Reported irritation · '+selected.productName.slice(0,160)))}/>
+            </View>}
             {step.matchedTags.length ? (
               <Text style={styles.matchReason}>Matched on: {step.matchedTags.map(describeTag).join(', ')}</Text>
-            ) : null}
+            ) : <Text style={styles.matchReason}>{inProtocol?'Your selection':'Basic care option'} · No matching photo observation.</Text>}
             {step.interest ? (
               <Text style={styles.interestReason}>
                 {suggested
@@ -283,14 +297,18 @@ function InterestPickCard({ pick, fictional, choice }: { pick: InterestPick; fic
 }
 
 export default function RoutineScreen() {
-  const [period, setPeriod] = useState<RoutinePeriod>('am');
+  const params = useLocalSearchParams<{ period?: string }>();
+  const [period, setPeriod] = useState<RoutinePeriod>(params.period === 'pm' ? 'pm' : 'am');
   /** Which step or pick currently shows its alternatives (step id or `pick:<type>`). */
   const [exploring, setExploring] = useState<string | null>(null);
   const { analysis } = useAnalysisSession();
   const { routineProfile, loading } = useRoutineProfile();
   const { profile, updateProfile } = useLocalProfile();
-  const catalog = useMemo(() => getRoutineCatalog(), []);
+  const listedCatalog = useMemo(() => getRoutineCatalog(), []);
+  const liveWithoutCatalog = analysis.record?.mode === 'live' && listedCatalog.source === 'synthetic_samples';
+  const catalog = liveWithoutCatalog ? { ...listedCatalog, products: [] } : listedCatalog;
   const heldBack = useMemo(() => summarizeHeldBack(catalog.blocked), [catalog.blocked]);
+  const ownedIds = (profile.shelf ?? []).flatMap(item => item.productId ? [item.productId] : []);
   const decisions = productDecisionsOf(profile);
   const decide: Decide = (productId, decision) => {
     void updateProfile((current, nowIso) => withProductDecision(current, productId, decision, nowIso));
@@ -334,14 +352,14 @@ export default function RoutineScreen() {
     );
   }
 
-  const routine = buildSyntheticRoutine(analysis.result, routineProfile, catalog.products, { techniques: techniqueLibrary, dateKey: todayKey, decisions, heldBack });
+  const routine = buildSyntheticRoutine(analysis.result, routineProfile, catalog.products, { trend: monthlyFocus(profile), techniques: techniqueLibrary, dateKey: todayKey, decisions, heldBack, ownedIds });
   const result = analysis.result;
   const intake = routineProfile;
   const choiceFor = (key: string, target: AlternativeTarget, replacingId: string | null, exploreLabel: string): ChoiceProps => ({
     decisions,
     onDecide: decide,
     onUseInstead: useInstead,
-    alternatives: alternativeProductsFor(result, intake, catalog.products, routine, target, { decisions, replacingProductId: replacingId }),
+    alternatives: alternativeProductsFor(result, intake, catalog.products, routine, target, { trend:monthlyFocus(profile), decisions, ownedIds, replacingProductId: replacingId }),
     exploring: exploring === key,
     onExplore: () => setExploring((current) => (current === key ? null : key)),
     exploreLabel,
@@ -352,6 +370,10 @@ export default function RoutineScreen() {
   });
   const techniqueAnswered = techniqueQuestionsAnswered(routineProfile);
   const session = routine.technique.session;
+  const totalCap = budgetMaximumCents[routineProfile.totalBudget ?? 'no_limit'];
+  const purchases = new Map([...routine.am, ...routine.pm, ...routine.interestPicks]
+    .flatMap(step => step.product && !ownedIds.includes(step.product.id) ? [[step.product.id, step.product] as const] : []));
+  const spend = [...purchases.values()].reduce((sum, product) => sum + (product.listPriceCents ?? 0), 0);
   const steps = routine[period];
   const modeCopy = modeDescriptions[routine.mode];
   const fictional = catalog.source === 'synthetic_samples';
@@ -455,6 +477,9 @@ export default function RoutineScreen() {
         </Pressable>
       </View>
 
+      <SecondaryButton label="Compare products and spending" onPress={()=>router.push('/compare-products')} />
+      <SecondaryButton label="Manage my shelf"  onPress={() => router.push('/shelf')} />
+      <SecondaryButton label="Weekly timeline" onPress={() => router.push('/timeline')} />
       <Pressable accessibilityRole="button" onPress={() => router.push('/products')} style={({ pressed }) => [styles.catalogCard, pressed && styles.pressed]}>
         <View style={styles.catalogHeading}>
           <Text style={styles.catalogEyebrow}>{catalogSourceLabels[catalog.source].toUpperCase()}</Text>
@@ -477,10 +502,13 @@ export default function RoutineScreen() {
         </View>
       </View>
 
+      <SecondaryButton label="Neck, body, eyes, lips, sun and devices" onPress={()=>router.push('/area-care')}/>
+      <SecondaryButton label="Explore every product and category" onPress={()=>router.push('/directory')}/>
+      {totalCap !== null ? <InfoCard title="Estimated new spending" body={`${(spend / 100).toFixed(2)} of your ${totalCap / 100} total budget. Each new product counts once, including shopping picks. Excludes tax and delivery.`} /> : null}
       <InfoCard
         title="Your price preference"
         body={routineProfile.budgetPreference === 'no_limit'
-          ? 'No price limit. Safety, appearance-goal fit, and ingredient evidence rank first; higher price breaks only an otherwise equal tie.'
+          ? 'No per-product price limit. Safety, appearance-goal fit, and ingredient evidence rank first; lower price breaks only an otherwise equal tie.'
           : `${budgetPreferenceLabels[routineProfile.budgetPreference]}. Safety, appearance-goal fit, and ingredient evidence rank before price; equally ranked options favor the lower list price.`}
         tone="gold"
       />
@@ -551,13 +579,7 @@ export default function RoutineScreen() {
       {fictional ? (
         <InfoCard title="Prototype catalog" body="Every named item and displayed price is fictional. Real products, current prices, and links appear only once a reviewed product list is loaded." />
       ) : (
-        <InfoCard title="Reviewed product list" body={routine.pricesUnverified
-          ? betaCatalogTestingEnabled
-            ? 'This TestFlight beta uses research-preview products from your list. Prices that have not been verified are omitted, and commercial links never influence matching.'
-            : 'Products come from your reviewed list. Prices that have not been verified are omitted, and commercial links never influence matching.'
-          : betaCatalogTestingEnabled
-            ? 'This TestFlight beta uses research-preview products from your list. Prices are approximate and can change; safety answers and appearance-goal fit are applied before price, and commercial links never influence matching.'
-            : 'Products come from your reviewed list. Prices are approximate and can change; safety answers and appearance-goal fit are applied before price, and commercial links never influence matching.'} tone="green" />
+        <InfoCard title="Reviewed product list" body="Only approved products can enter your plan. Research previews remain available to browse. Prices are estimates." tone="green" />
       )}
       <PrimaryButton label="See progress" onPress={() => router.push('/compare')} />
       <SecondaryButton label="Change routine preferences" onPress={() => router.push('/routine-intake')} />
@@ -570,11 +592,11 @@ const styles = StyleSheet.create({
   switcher: { borderRadius: radius.medium, flexDirection: 'row', backgroundColor: colors.panel, padding: 4 },
   periodTab: { flex: 1, minHeight: 42, borderRadius: radius.small, alignItems: 'center', justifyContent: 'center' },
   periodTabActive: { backgroundColor: colors.blue },
-  periodText: { color: colors.muted, fontSize: 11, fontWeight: '700' },
+  periodText: { color: colors.muted, fontSize: 13, fontWeight: '700' },
   periodTextActive: { color: colors.white },
   headingRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6 },
   headingCopy: { flex: 1 },
-  eyebrow: { color: colors.gold, fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  eyebrow: { color: colors.gold, fontSize: 13, fontWeight: '800', letterSpacing: 1 },
   title: { color: colors.text, fontFamily: fonts.display, fontSize: 26, fontWeight: '400', marginTop: 5 },
   subtitle: { color: colors.muted, fontSize: 12, lineHeight: 17, marginTop: 4 },
   stepCount: { width: 68, height: 68, borderRadius: 34, borderWidth: 1, borderColor: colors.blue, alignItems: 'center', justifyContent: 'center', backgroundColor: `${colors.blue}10` },
@@ -582,13 +604,13 @@ const styles = StyleSheet.create({
   stepCountLabel: { color: colors.blue, fontSize: 7, fontWeight: '800', letterSpacing: 0.8 },
   goalRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   goalPill: { backgroundColor: `${colors.lilac}14`, borderRadius: radius.pill, borderWidth: 1, borderColor: `${colors.lilac}3A`, paddingHorizontal: 9, paddingVertical: 6 },
-  goalText: { color: colors.lilac, fontSize: 8, fontWeight: '700', textTransform: 'capitalize' },
+  goalText: { color: colors.lilac, fontSize: 13, fontWeight: '700', textTransform: 'capitalize' },
   planCard: { borderRadius: radius.large, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, padding: 15, gap: 11, ...shadows.card },
   planHeading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   planCopy: { flex: 1 },
-  planEyebrow: { color: colors.gold, fontSize: 8, fontWeight: '800', letterSpacing: 0.9 },
+  planEyebrow: { color: colors.gold, fontSize: 13, fontWeight: '800', letterSpacing: 0.9 },
   planTitle: { color: colors.text, fontSize: 15, fontWeight: '700', marginTop: 4 },
-  planBody: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 4 },
+  planBody: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 4 },
   streakRing: { width: 62, height: 62, borderRadius: 31, borderWidth: 1, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center', backgroundColor: `${colors.gold}10` },
   streakNumber: { color: colors.text, fontSize: 20, fontWeight: '800' },
   streakLabel: { color: colors.gold, fontSize: 7, fontWeight: '800', letterSpacing: 0.8 },
@@ -604,60 +626,60 @@ const styles = StyleSheet.create({
   techniqueButton: { minHeight: 40, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.blue, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   techniqueButtonText: { color: colors.oliveDark, fontSize: 12, fontWeight: '700' },
   planLink: { minHeight: 36, justifyContent: 'center', alignItems: 'center' },
-  planLinkText: { color: colors.oliveDark, fontSize: 11, fontWeight: '700' },
+  planLinkText: { color: colors.oliveDark, fontSize: 13, fontWeight: '700' },
   catalogCard: { borderRadius: radius.medium, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, padding: 14, gap: 5, ...shadows.card },
   governanceCard: { borderRadius: radius.medium, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, padding: 14, gap: 6, ...shadows.card },
-  governanceLine: { color: colors.muted, fontSize: 11, lineHeight: 16 },
+  governanceLine: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   governanceLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 4 },
   governanceLink: { minHeight: 32, justifyContent: 'center' },
   catalogHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  catalogEyebrow: { color: colors.green, fontSize: 8, fontWeight: '800', letterSpacing: 0.9 },
-  catalogLink: { color: colors.oliveDark, fontSize: 11, fontWeight: '700' },
-  catalogBody: { color: colors.muted, fontSize: 11, lineHeight: 16 },
+  catalogEyebrow: { color: colors.green, fontSize: 13, fontWeight: '800', letterSpacing: 0.9 },
+  catalogLink: { color: colors.oliveDark, fontSize: 13, fontWeight: '700' },
+  catalogBody: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   pressed: { opacity: 0.78 },
   list: { backgroundColor: colors.panel, borderRadius: radius.large, overflow: 'hidden', borderWidth: 1, borderColor: colors.line, ...shadows.card },
   row: { minHeight: 126, padding: 15, flexDirection: 'row', alignItems: 'flex-start', gap: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
   number: { height: 32, width: 32, borderRadius: 16, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: colors.gold },
-  numberText: { color: colors.gold, fontSize: 9, fontWeight: '800' },
+  numberText: { color: colors.gold, fontSize: 13, fontWeight: '800' },
   copy: { flex: 1 },
   nameLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7 },
   name: { color: colors.text, fontSize: 15, fontWeight: '700' },
   demoBadge: { color: colors.gold, fontSize: 7, fontWeight: '800', letterSpacing: 0.6, borderWidth: 1, borderColor: `${colors.gold}66`, borderRadius: radius.pill, paddingHorizontal: 6, paddingVertical: 3 },
-  purpose: { color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 5 },
-  instruction: { color: colors.text, fontSize: 10, lineHeight: 15, marginTop: 5 },
+  purpose: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 5 },
+  instruction: { color: colors.text, fontSize: 13, lineHeight: 18, marginTop: 5 },
   productLine: { marginTop: 9, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.line },
   productMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  productBrand: { color: colors.blue, fontSize: 8, fontWeight: '800', letterSpacing: 0.6 },
-  productPrice: { color: colors.green, fontSize: 10, fontWeight: '800' },
-  productName: { color: colors.text, fontSize: 11, fontWeight: '600', marginTop: 2 },
-  matchReason: { color: colors.muted, fontSize: 9, marginTop: 4, textTransform: 'capitalize' },
-  interestReason: { color: colors.blue, fontSize: 9, lineHeight: 13, marginTop: 4 },
+  productBrand: { color: colors.blue, fontSize: 13, fontWeight: '800', letterSpacing: 0.6 },
+  productPrice: { color: colors.green, fontSize: 13, fontWeight: '800' },
+  productName: { color: colors.text, fontSize: 13, fontWeight: '600', marginTop: 2 },
+  matchReason: { color: colors.muted, fontSize: 13, marginTop: 4, textTransform: 'capitalize' },
+  interestReason: { color: colors.blue, fontSize: 13, lineHeight: 18, marginTop: 4 },
   sectionTitle: { color: colors.text, fontFamily: fonts.display, fontSize: 20, marginTop: 6 },
   sectionBody: { color: colors.muted, fontSize: 12, lineHeight: 17, marginTop: -8 },
   pickRow: { padding: 15, borderBottomWidth: 1, borderBottomColor: colors.line },
   pickTitle: { color: colors.text, fontSize: 14, fontWeight: '700' },
   pickBody: { marginTop: 8 },
-  evidence: { color: colors.blue, fontSize: 9, lineHeight: 13, fontWeight: '800', marginTop: 4 },
-  productNote: { color: colors.muted, fontSize: 9, lineHeight: 13, marginTop: 4 },
-  productCaution: { color: colors.gold, fontSize: 9, lineHeight: 13, marginTop: 3 },
+  evidence: { color: colors.blue, fontSize: 13, lineHeight: 18, fontWeight: '800', marginTop: 4 },
+  productNote: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 4 },
+  productCaution: { color: colors.gold, fontSize: 13, lineHeight: 18, marginTop: 3 },
   categoryOnly: { marginTop: 9, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.line },
-  categoryOnlyTitle: { color: colors.green, fontSize: 9, fontWeight: '700' },
-  categoryOnlyBody: { color: colors.muted, fontSize: 10, lineHeight: 14, marginTop: 3 },
+  categoryOnlyTitle: { color: colors.green, fontSize: 13, fontWeight: '700' },
+  categoryOnlyBody: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 3 },
   protocolBadge: { color: colors.green, fontSize: 7, fontWeight: '800', letterSpacing: 0.6, borderWidth: 1, borderColor: `${colors.green}66`, borderRadius: radius.pill, paddingHorizontal: 6, paddingVertical: 3 },
   decisionBar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 10 },
   decisionButton: { minHeight: 34, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.blue, paddingHorizontal: 12, justifyContent: 'center' },
   decisionButtonActive: { backgroundColor: `${colors.green}18`, borderColor: `${colors.green}88` },
   decisionButtonPrimary: { backgroundColor: colors.blue },
-  decisionText: { color: colors.oliveDark, fontSize: 11, fontWeight: '700' },
+  decisionText: { color: colors.oliveDark, fontSize: 13, fontWeight: '700' },
   decisionTextActive: { color: colors.green },
-  decisionTextPrimary: { color: colors.white, fontSize: 11, fontWeight: '700' },
+  decisionTextPrimary: { color: colors.white, fontSize: 13, fontWeight: '700' },
   decisionGhost: { minHeight: 34, justifyContent: 'center', paddingHorizontal: 4 },
-  decisionGhostText: { color: colors.oliveDark, fontSize: 11, fontWeight: '700' },
+  decisionGhostText: { color: colors.oliveDark, fontSize: 13, fontWeight: '700' },
   altList: { marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.line, gap: 2 },
   altHeading: { color: colors.gold, fontSize: 7, fontWeight: '800', letterSpacing: 0.8 },
   altRow: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
-  altEmpty: { color: colors.muted, fontSize: 10, lineHeight: 14, marginTop: 8 },
+  altEmpty: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 8 },
   setAsideCard: { borderRadius: radius.medium, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, padding: 14, gap: 6, ...shadows.card },
   setAsideRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
-  setAsideName: { color: colors.text, fontSize: 11, fontWeight: '600', flex: 1 },
+  setAsideName: { color: colors.text, fontSize: 13, fontWeight: '600', flex: 1 },
 });

@@ -1,0 +1,140 @@
+{
+  "verified": "2026-12-15T00:00:00.000Z",
+  "listPrices": {
+    "young-goose-youth-reset": {
+      "cents": 19650,
+      "currency": "USD",
+      "url": "https://www.younggoose.com/collections/all?page=2"
+    },
+    "young-goose-youth-daily": {
+      "cents": 17650,
+      "currency": "USD",
+      "url": "https://www.younggoose.com/collections/all?page=2"
+    },
+    "young-goose-adaptogenic-cleanser": {
+      "cents": 5650,
+      "currency": "USD",
+      "url": "https://www.younggoose.com/collections/all"
+    },
+    "young-goose-eyec-a-r-e": {
+      "cents": 9950,
+      "currency": "USD",
+      "url": "https://www.younggoose.com/collections/all"
+    },
+    "young-goose-hyperbaric-mask": {
+      "cents": 15150,
+      "currency": "USD",
+      "url": "https://www.younggoose.com/collections/all"
+    },
+    "young-goose-blue-peptide-spray": {
+      "cents": 6500,
+      "currency": "USD",
+      "url": "https://www.younggoose.com/collections/all"
+    },
+    "young-goose-l-a-d-r": {
+      "cents": 19650,
+      "currency": "USD",
+      "url": "https://www.younggoose.com/collections/all"
+    },
+    "vitali-advanced-eye-and-lash-formula": {
+      "cents": 8900,
+      "currency": "USD",
+      "url": "https://www.vitaliskincare.com/collections/all"
+    },
+    "vitali-2-pct-bakuchiol-facial-oil": {
+      "cents": 7499,
+      "currency": "USD",
+      "url": "https://www.vitaliskincare.com/collections/all"
+    },
+    "vitali-advanced-resurfacing-10-pct-lactic-formula": {
+      "cents": 4900,
+      "currency": "USD",
+      "url": "https://www.vitaliskincare.com/collections/all"
+    },
+    "vitali-gentle-exfoliating-cleanser": {
+      "cents": 3900,
+      "currency": "USD",
+      "url": "https://www.vitaliskincare.com/collections/all"
+    },
+    "vitali-hydration-boost-facial-oil-and-primer": {
+      "cents": 3900,
+      "currency": "USD",
+      "url": "https://www.vitaliskincare.com/collections/all"
+    },
+    "alitura-the-gold-serum": {
+      "cents": 8700,
+      "currency": "USD",
+      "url": "https://alitura.com/collections/all"
+    },
+    "alitura-the-meteorite-facial-scrub": {
+      "cents": 7900,
+      "currency": "USD",
+      "url": "https://alitura.com/collections/all"
+    },
+    "alitura-the-pearl-cleanser": {
+      "cents": 5500,
+      "currency": "USD",
+      "url": "https://alitura.com/collections/all"
+    },
+    "alitura-the-moisturizer": {
+      "cents": 5500,
+      "currency": "USD",
+      "url": "https://alitura.com/collections/all"
+    },
+    "alitura-the-night-cream": {
+      "cents": 8500,
+      "currency": "USD",
+      "url": "https://alitura.com/collections/all"
+    },
+    "alitura-angel-s-mist-facial-toner": {
+      "cents": 5500,
+      "currency": "USD",
+      "url": "https://alitura.com/collections/all"
+    },
+    "inbluem-finger-lime-repair-serum": {
+      "cents": 8900,
+      "currency": "AUD",
+      "url": "https://inbluem.com/collections/all"
+    },
+    "inbluem-kakadu-plum-radiance-serum": {
+      "cents": 8900,
+      "currency": "AUD",
+      "url": "https://inbluem.com/collections/all"
+    },
+    "inbluem-native-hydrosoul-cleansing-and-toning-mist": {
+      "cents": 5900,
+      "currency": "AUD",
+      "url": "https://inbluem.com/collections/all"
+    },
+    "inbluem-native-sandalwood-face-and-body-oil": {
+      "cents": 6900,
+      "currency": "AUD",
+      "url": "https://inbluem.com/collections/all"
+    },
+    "alitura-the-body-lotion": {
+      "cents": 8900,
+      "currency": "USD",
+      "url": "https://alitura.com/products/brightening-body-lotion"
+    },
+    "alitura-santal-black-hair-and-body-oil": {
+      "cents": 5900,
+      "currency": "USD",
+      "url": "https://alitura.com/products/alitura-santal-black"
+    },
+    "alitura-the-gold-serum-travel-pack": {
+      "cents": 7200,
+      "currency": "USD",
+      "url": "https://alitura.com/collections/skincare/products/the-gold-serum-travel-pack"
+    },
+    "alitura-the-night-cream-travel-pack": {
+      "cents": 6500,
+      "currency": "USD",
+      "url": "https://alitura.com/collections/travel-essentials/products/the-night-cream-travel-pack"
+    },
+    "inbluem-soul-soap-cleansing-bar-finger-lime-and-eucalyptus": {
+      "cents": 1500,
+      "currency": "AUD",
+      "url": "https://inbluem.com/products/soul-soap-au-naturel?variant=42491224031447"
+    }
+  }
+}

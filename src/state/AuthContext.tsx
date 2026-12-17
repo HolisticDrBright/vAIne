@@ -1,3 +1,6 @@
+import { restoreAtLaunch } from '../domain/auth/restoreAtLaunch';
+import { clearLocalProfile } from '../services/localProfileStorage';
+import { deleteProgressBaseline } from '../services/progressBaselineStorage';
 import {
   createContext,
   type PropsWithChildren,
@@ -66,7 +69,7 @@ export function AuthProvider({
   useEffect(() => {
     let active = true;
     dispatch({ type: 'RESTORE_START' });
-    void authService.restoreSession().then((outcome) => {
+    void restoreAtLaunch(authService).then((outcome) => {
       if (!active) return;
       if (outcome.kind === 'signed_in') dispatch({ type: 'RESTORE_SIGNED_IN', account: outcome.account });
       else if (outcome.kind === 'no_session') dispatch({ type: 'RESTORE_NO_SESSION' });
@@ -115,24 +118,30 @@ export function AuthProvider({
     }
   }, [authService]);
 
-  const runDeletion = useCallback(async () => {
+  const runDeletion = useCallback(async (ownerId?: string) => {
     dispatch({ type: 'DELETE_START' });
     const outcome = await authService.deleteAccount();
-    if (outcome.kind === 'deleted') dispatch({ type: 'DELETE_SUCCESS' });
+    if (outcome.kind === 'deleted') {
+      if (ownerId) {
+        try { await Promise.all([deleteProgressBaseline('account-' + ownerId), clearLocalProfile('account-' + ownerId)]); }
+        catch { console.warn('Local baseline deletion requires device cleanup'); }
+      }
+      dispatch({ type: 'DELETE_SUCCESS' });
+    }
     else if (outcome.kind === 'reauth_required') dispatch({ type: 'DELETE_REAUTH_REQUIRED' });
     else dispatch({ type: 'DELETE_FAILED', message: outcome.message });
   }, [authService]);
 
   const deleteAccount = useCallback(async () => {
-    await runDeletion();
-  }, [runDeletion]);
+    await runDeletion(auth.account?.userId);
+  }, [auth.account, runDeletion]);
 
   const confirmIdentityAndDelete = useCallback(async () => {
     dispatch({ type: 'REAUTH_START' });
     const outcome: SignInOutcome = await authService.signInWithApple();
     if (outcome.kind === 'signed_in') {
       dispatch({ type: 'REAUTH_SUCCESS', account: outcome.account });
-      await runDeletion();
+      await runDeletion(outcome.account.userId);
     } else if (outcome.kind === 'cancelled') {
       dispatch({ type: 'REAUTH_CANCELLED' });
     } else if (outcome.kind === 'unavailable') {

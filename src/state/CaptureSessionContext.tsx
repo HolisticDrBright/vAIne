@@ -4,6 +4,8 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useEffect,
+  useRef,
   useState,
 } from 'react';
 import type { SkinCaptureAngle } from '@/domain/analysis/observationTaxonomy';
@@ -16,6 +18,7 @@ export interface CaptureConsent {
   temporaryDeviceStorage: boolean;
   progressTracking: boolean;
   researchUse: false;
+  analysisMode: 'live' | 'synthetic_demo';
 }
 
 export interface LocalCapture {
@@ -92,6 +95,14 @@ const CaptureSessionContext = createContext<CaptureSessionValue | null>(null);
 
 export function CaptureSessionProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<CaptureSession>(initialSession);
+
+  const latest = useRef(session);
+  useEffect(() => { latest.current = session; }, [session]);
+  useEffect(() => () => {
+    void deleteLocalPhotos(allSessionUris(latest.current)).catch(() => {
+      console.warn('Temporary photo cleanup incomplete');
+    });
+  }, []);
 
   const startSession = useCallback(async (consent: CaptureConsent) => {
     await deleteLocalPhotos(allSessionUris(session));

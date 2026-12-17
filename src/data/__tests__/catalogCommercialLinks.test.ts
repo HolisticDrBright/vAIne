@@ -1,19 +1,23 @@
 import { describe, expect, test } from 'vitest';
 import { catalogEntrySchema } from '../../domain/catalog/catalogEntry';
-import { getCatalogCommercialLink } from '../catalogCommercialLinks';
+import { getCatalogCommercialLink, reviewedLinks } from '../catalogCommercialLinks';
 import { consumerCatalogEntries } from '../consumerCatalog';
 
 describe('catalog commercial links', () => {
-  test('uses the owner-provided FACEgevity affiliate URL and disclosure', () => {
-    expect(getCatalogCommercialLink('healthgevity-facegevity')).toEqual({
-      productId: 'healthgevity-facegevity',
-      destinationUrl: 'https://healthgev.com/products/facegevity?rfsn=7188917.246a77',
-      affiliateRelationship: 'affiliate',
-      disclosure: 'Affiliate link — vAIne may earn a commission if you buy through this link.',
-      sourceLinkStatus: 'linked',
-      reviewStatus: 'approved',
-    });
+  test('blocks rejected products even when an affiliate URL exists', () => {
+    expect(getCatalogCommercialLink('healthgevity-facegevity')).toBeNull();
   });
+
+  test('honors operational holds after owner approval',()=>{
+    expect(getCatalogCommercialLink('alitura-the-clay-mask')).toBeNull();
+    expect(getCatalogCommercialLink('young-goose-bio-retinol')).toBeNull();
+    expect(getCatalogCommercialLink('alitura-the-pearl-cleanser')?.affiliateRelationship).toBe('affiliate');
+  });
+
+  function approvedLink(id: string) {
+    const entry = consumerCatalogEntries.map(row => catalogEntrySchema.parse(row)).find(row => row.productId === id);
+    return reviewedLinks([{ ...entry, active:true, availabilityStatus:'available', catalogState: 'catalog_approved', evidenceReviewStatus: 'approved', blocker: null }])[0];
+  }
 
   test('uses the owner-provided Alitura offer for every Alitura product', () => {
     const alituraProducts = consumerCatalogEntries
@@ -22,7 +26,7 @@ describe('catalog commercial links', () => {
 
     expect(alituraProducts).toHaveLength(21);
     for (const product of alituraProducts) {
-      expect(getCatalogCommercialLink(product.productId)).toEqual({
+      expect(approvedLink(product.productId)).toEqual({
         productId: product.productId,
         destinationUrl: 'https://alituranaturals.pxf.io/55ZjBD',
         affiliateRelationship: 'affiliate',
@@ -41,7 +45,7 @@ describe('catalog commercial links', () => {
     expect(skyAndSolProducts).toHaveLength(3);
     for (const product of skyAndSolProducts) {
       expect(product.nonAffiliateFallbackUrl).toBe('https://skyandsol.co/pages/shop');
-      expect(getCatalogCommercialLink(product.productId)).toEqual({
+      expect(approvedLink(product.productId)).toEqual({
         productId: product.productId,
         destinationUrl: 'https://skyandsol.co/pages/shop?lc_ambassador_id=Y3VzdG9tZXI6NjUyMjI0OQ',
         affiliateRelationship: 'affiliate',
@@ -53,7 +57,7 @@ describe('catalog commercial links', () => {
   });
 
   test('uses a non-affiliate catalog URL without inventing a disclosure', () => {
-    expect(getCatalogCommercialLink('young-goose-youth-reset')).toMatchObject({
+    expect(approvedLink('young-goose-youth-reset')).toMatchObject({
       productId: 'young-goose-youth-reset',
       destinationUrl: 'https://www.younggoose.com/collections/all',
       affiliateRelationship: 'none',

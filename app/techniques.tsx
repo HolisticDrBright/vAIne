@@ -41,11 +41,11 @@ function ToolPlaceholder({ tool }: { tool: TechniqueTool }) {
   const [attached] = attachCommercialLinks([{ id: `tool:${tool}` }], toolLinkPlaceholders);
   return (
     <View style={styles.toolBox}>
-      <Text style={styles.toolTitle}>Get a {techniqueToolLabels[tool].toLowerCase()}</Text>
+      <Text style={styles.toolTitle}>Equipment · {techniqueToolLabels[tool]}</Text>
       <Text style={styles.toolBody}>
         {attached.commercialLink
           ? 'A reviewed link is available.'
-          : 'Synthetic placeholder: no link is attached in this beta. Any future link will be reviewed first and disclosed as affiliate, and it will never change which techniques you are offered.'}
+          : 'Only use a tool you own. Check the manufacturer’s instructions before starting.'}
       </Text>
     </View>
   );

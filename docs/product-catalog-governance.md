@@ -42,8 +42,22 @@ Prices can change. A future live catalog must retain currency and a recent verif
 
 ## Beta research preview
 
-The product database's `Catalog State` column is the visibility authority. Nothing in it has reached `catalog_approved` yet, so during the beta the importer shows `research_only` rows that have an official product page and no blocker, labelled "Research preview" everywhere they appear. Blocked and out-of-scope rows are held back with the reviewer's reason. Before launch, re-run the importer with `--no-research-preview` so only `catalog_approved` rows are visible, as the eight-step progression above requires.
+On December 15, 2026 the owner authorized 59 screened rows for the general catalog. The importer applies data/catalog-approvals.json only to exact matches of the original reviewed records. Any edits require fresh review. This approval does not verify current prices, resolve existing label issues, clear pregnancy exclusions or authorize commercial destinations. Unresolved products remain held back from recommendations.
 
-## From reviewed entry to routine
+## December 15, 2026 additions
 
-Reviewed products reach the app as `CatalogEntry` rows (`src/domain/catalog/catalogEntry.ts`) in `src/data/consumerCatalog.ts`. `src/domain/catalog/catalogAdapter.ts` converts only the rows that pass the runtime visibility gate, maps every unreviewed safety fact to the cautious exclusion, and strips commercial fields before ranking. `src/domain/catalog/catalogResolver.ts` then hands the routine builder either the reviewed list (whenever any row is visible) or the labeled synthetic samples — never a mix. The full format and matching table are in `docs/consumer-catalog.md`.
+The owner approved Epicutis Lipid Serum, The Ordinary Niacinamide 10% + Zinc 1% and OneSkin OS-01 FACE SPF 30 Untinted for US routines. The matching OS-01 SHIELD untinted label is recorded in formulaReview.json. The exact original rows and ingredient evidence are pinned in ownerReviewDecember.json. Changes require fresh review. These additions have ordinary brand links only. Routine priority does not override exclusions. Related research is a topic index and does not imply eligibility.
+
+## December 15, 2026 specialty and price expansion
+
+The owner authorized US products from the named brands only after identity, ingredients, pricing and availability checks. The 17 exact records in src/data/expansionReview.json are paired with the brand ingredient listings in src/data/formulaReview.json. These records include the product page URL, USD cents and, where needed, size. No new sunscreens or affiliate destinations were enabled. Snapshot changes require renewed review. A brand page and order control establish a listed offer, not guaranteed inventory or medical clearance.
+
+Use the directory to distinguish facial candidates, other care and research records. User-selected filters remain in force. Foreign-currency products cannot be evaluated against USD limits. Keep the reasons in src/data/reviewReasons.json aligned with catalog holds as new information arrives. The directory tests check coverage. Devices, ingestible products and unsplit kits stay outside facial product matching.
+
+Run the catalog and personalization tests after a workbook refresh. Check that brand-specific labels, allowed slots, AM and PM timing, formula matching, commercial controls and budget limits still hold before distributing a build.
+
+## Dedicated care areas and US sun review
+
+Area checklists are selected by the user. They do not assign body conditions from facial photos. Each area option is checked separately. No named option is supplied when there is no eligible product. The device path uses the technique library and requires saved screening answers, the selected tool and a manual review acknowledgement. No needling protocol is provided.
+
+The review file retains product and Drug Facts URLs, size, price in cents and declared ingredients. Hero's label text spells the green tea species differently from the brand page. Its structured DailyMed record identifies green tea leaf. Badger's package declares sunflower oil, beeswax and tocopherol. OneSkin BODY has 14% zinc oxide. The body formulas are restricted to body use. Hold conflicting tinted face formulas and unconfirmed reformulations. No affiliate links are added.

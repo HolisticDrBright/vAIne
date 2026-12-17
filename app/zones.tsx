@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { FacialZoneMap } from '@/components/FacialZoneMap';
 import { InfoCard, LegalNote, PrimaryButton, Screen, SecondaryButton } from '@/components/AppChrome';
+import { useLocalProfile } from '@/state/LocalProfileContext';
+import { recordEvent } from '@/domain/profile/localProfile';
 import { ScoreRing } from '@/components/ScoreRing';
 import { zoneOrder, zonePresentation } from '@/data/zonePresentation';
 import type { SkinZone } from '@/domain/analysis/observationTaxonomy';
@@ -12,6 +14,8 @@ import { useCaptureSession } from '@/state/CaptureSessionContext';
 import { colors, fonts, radius, shadows } from '@/theme';
 
 export default function ZonesScreen() {
+  const { updateProfile } = useLocalProfile();
+  const [feedback, setFeedback] = useState('');
   const { analysis } = useAnalysisSession();
   const { session } = useCaptureSession();
   const [selectedZone, setSelectedZone] = useState<SkinZone>('under_eyes');
@@ -29,7 +33,7 @@ export default function ZonesScreen() {
   const presentation = zonePresentation[selectedZone];
   const observation = analysis.result.facialZones[selectedZone];
   const frontPhoto = session.captures.find((capture) => capture.angle === 'front');
-  const alignment = useMemo(() => summarizeCaptureAlignment(frontPhoto).alignment, [frontPhoto]);
+  const alignment = summarizeCaptureAlignment(frontPhoto).alignment;
   const alignedZones = alignment.mode === 'landmarks' ? alignment.zones : null;
 
   return (
@@ -69,12 +73,12 @@ export default function ZonesScreen() {
 
       <View style={styles.summary}>
         <View style={styles.summaryCopy}>
-          <Text style={styles.summaryEyebrow}>{live ? 'ANALYZED APPEARANCE' : frontPhoto ? 'FICTIONAL SAMPLE · NOT CALCULATED FROM PHOTO' : presentation.focus.toUpperCase()}</Text>
+          <Text style={styles.summaryEyebrow}>{live ? (observation ? 'ANALYZED APPEARANCE' : 'NOT SCORED') : frontPhoto ? 'FICTIONAL SAMPLE · NOT CALCULATED FROM PHOTO' : presentation.focus.toUpperCase()}</Text>
           <Text style={styles.title}>{presentation.label}</Text>
-          <Text style={styles.body}>{observation?.observation ?? (live ? 'No observation was recorded for this zone.' : 'No sample observation is available for this zone.')}</Text>
-          <Text style={styles.confidence}>Presentation confidence {Math.round((observation?.confidence ?? 0) * 100)}%</Text>
+          <Text style={styles.body}>{observation?.observation ?? (live ? 'No reliable observation for this zone. Try again with even light and a clear view.' : 'No sample observation is available for this zone.')}</Text>
+          {observation ? <Text style={styles.confidence}>Model confidence {Math.round(observation.confidence * 100)}%</Text> : null}
         </View>
-        <ScoreRing score={observation?.appearanceScore ?? 0} compact />
+        {observation ? <ScoreRing score={observation.appearanceScore} compact /> : null}
       </View>
 
       <InfoCard
@@ -92,11 +96,19 @@ export default function ZonesScreen() {
             : 'Zone markers describe what is visible in fictional sample data—not underlying health, identity, age, or a diagnosis.'}
         tone="lilac"
       />
-      <PrimaryButton
+      {observation ? <PrimaryButton
         label={`Zoom into ${presentation.label}`}
         onPress={() => router.push({ pathname: '/zone-detail', params: { zone: selectedZone } })}
-      />
+      /> : null}
       <SecondaryButton label="Build today’s routine" onPress={() => router.push('/routine-intake')} />
+      {live && <View>
+        <Text style={styles.body}>Does this match what you see?</Text>
+        {['Looks right','Missed an area','Looks different in this light'].map(answer => <SecondaryButton key={answer} label={answer} onPress={() => {
+          void updateProfile((current, now) => recordEvent(current, now, presentation.shortLabel + ' · ' + answer));
+          setFeedback('Saved to your timeline');
+        }} />)}
+        <Text accessibilityLiveRegion="polite">{feedback}</Text>
+      </View>}
       <LegalNote />
     </Screen>
   );

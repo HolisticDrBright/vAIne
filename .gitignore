@@ -35,6 +35,8 @@ yarn-error.*
 .env.*
 !.env.example
 
+__pycache__/
+
 # typescript
 *.tsbuildinfo
 

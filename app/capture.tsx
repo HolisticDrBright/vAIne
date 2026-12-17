@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions, type CameraCapturedPicture } from 'expo-camera';
@@ -64,6 +65,7 @@ function describeDetectionForReview(detection: FaceDetectionOutcome | null): str
   return 'Face alignment is not available for this photo, so zone views will use the clearly labeled fixed guide.';
 }
 
+const exposureReader = requireOptionalNativeModule<{exposureHint?:(uri:string)=>Promise<string>}>('VaineFaceDetection');
 export default function CaptureScreen() {
   const cameraRef = useRef<CameraView | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
@@ -92,6 +94,9 @@ export default function CaptureScreen() {
     return () => setScreenFocused(false);
   }, []));
 
+  const [exposure,setExposure]=useState('');
+  const [reviewedExposure,setReviewedExposure]=useState(false);
+  const live = session.consent?.analysisMode === 'live';
   const capturedAngles = new Set(session.captures.map((capture) => capture.angle));
   const currentAngle = REQUIRED_CAPTURE_ANGLES.find((angle) => !capturedAngles.has(angle));
   // The saved baseline photo for the angle being captured, shown faintly over
@@ -135,6 +140,8 @@ export default function CaptureScreen() {
 
     try {
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.85, skipProcessing: false });
+      setReviewedExposure(false);
+      setExposure(await exposureReader?.exposureHint?.(photo.uri).catch(()=> '') ?? '');
       const reasons = assessCaptureMetadata(photo);
       if (reasons.length) {
         await deleteLocalPhoto(photo.uri);
@@ -150,7 +157,7 @@ export default function CaptureScreen() {
       }
 
       // On-device only: face bounds and landmarks for alignment. No identity
-      // features run, and neither the photo nor the geometry leaves the phone.
+      // features run. Geometry stays local. Photo transmission requires consent.
       const detection = await faceDetector.detect({
         uri: photo.uri,
         width: photo.width,
@@ -232,8 +239,8 @@ export default function CaptureScreen() {
     return (
       <Screen title="Camera permission" back>
         <Text style={styles.title}>Use your camera only when you choose</Text>
-        <Text style={styles.subtitle}>vAIne needs camera access for this local check-in. It does not request microphone access or upload the photos.</Text>
-        <InfoCard title="Permission boundary" body="Your phone controls this permission. Denying it does not affect any other part of the prototype." tone="green" />
+        <Text style={styles.subtitle}>Camera access lets you take three photos. Live analysis requires your permission before sending them. No microphone access is needed.</Text>
+        <InfoCard title="Permission boundary" body="Your phone controls this permission. Denying it does not affect your saved routines." tone="green" />
         {permission.canAskAgain
           ? <PrimaryButton label="Allow camera access" onPress={() => { void requestPermission(); }} />
           : <PrimaryButton label="Open device settings" onPress={() => { void Linking.openSettings(); }} />}
@@ -264,6 +271,7 @@ export default function CaptureScreen() {
             : 'OPTIONAL CLOSE-UP'}
         </Text>
         <Text style={styles.title}>{title}</Text>
+        {!!exposure && <Text style={styles.subtitle}>{exposure}</Text>}
         <View style={styles.previewFrame}><Image source={{ uri: pending.photo.uri }} style={styles.previewImage} /></View>
         {pending.kind === 'angle' ? (
           <InfoCard
@@ -282,8 +290,10 @@ export default function CaptureScreen() {
         {pending.kind === 'angle' ? null : (
           <Text style={styles.subtitle}>Check that the area is sharp, evenly lit, and fills the frame.</Text>
         )}
-        <PrimaryButton label="Use this photo" onPress={() => { void usePendingPhoto(); }} />
-        <SecondaryButton label="Retake" onPress={() => { void discardPending(); }} />
+        <PrimaryButton label={exposure && !reviewedExposure ? 'Retake in better light' : 'Use this photo'}
+          onPress={() => { if (exposure && !reviewedExposure) void discardPending(); else void usePendingPhoto(); }} />
+        {!!exposure && !reviewedExposure && <SecondaryButton label="I can see clear skin detail" onPress={() => setReviewedExposure(true)} />}
+        {(!exposure || reviewedExposure) && <SecondaryButton label="Retake" onPress={() => { void discardPending(); }} />}
         <LegalNote />
       </Screen>
     );
@@ -295,7 +305,7 @@ export default function CaptureScreen() {
       <Screen title="Capture complete" back>
         <Text style={styles.step}>3 OF 3 LOCAL PHOTOS</Text>
         <Text style={styles.title}>Your check-in is ready</Text>
-        <Text style={styles.subtitle}>All three temporary captures are held on this device. This beta will show synthetic demonstration results—it will not analyze your face.</Text>
+        <Text style={styles.subtitle}>{live ? 'Your three photos are still on this device. Continue to send them through vAIne to Anthropic for AI analysis. Your account saves the result without the photos.' : 'This sample uses fictional results. Your photos stay on this device and are not analyzed.'}</Text>
         <View style={styles.thumbnailRow}>
           {REQUIRED_CAPTURE_ANGLES.map((angle) => {
             const capture = session.captures.find((item) => item.angle === angle);
@@ -323,7 +333,7 @@ export default function CaptureScreen() {
           <>
             <InfoCard
               title={`Optional: ${detailRequests.length} close-up ${detailRequests.length === 1 ? 'photo' : 'photos'} suggested`}
-              body={`${detailRequests[0].reason} Close-ups stay on this device like every other capture.`}
+              body={`${detailRequests[0].reason} Optional close-ups stay on this device.`}
               tone="lilac"
             />
             {nextDetailGroup ? (
@@ -337,8 +347,8 @@ export default function CaptureScreen() {
           </>
         ) : null}
 
-        <InfoCard title="No upload occurred" body="The photos remain temporary local files. You can delete them on the next screen or from Privacy controls." tone="green" />
-        <PrimaryButton label="View demonstration results" onPress={continueToResults} />
+        <InfoCard title="Before you continue" body="Delete and cancel to discard these photos without sending them." tone="green" />
+        <PrimaryButton label={live ? 'Send three photos for analysis' : 'View sample results'} onPress={continueToResults} />
         <SecondaryButton label="Delete and cancel" onPress={() => { void cancelCheckIn(); }} />
         <LegalNote />
       </Screen>
@@ -352,6 +362,8 @@ export default function CaptureScreen() {
 
   return (
       <Screen title={currentAngle ? 'Capture guide' : 'Close-up guide'} back>
+        {currentAngle === 'front' && <InfoCard title="Match your progress photos"
+          body="Use the same room and time of day. Face a window in indirect light with no bright light behind you. Keep the lens at eye level, center your chin and forehead inside the guide and relax your expression. Repeat with the same distance, bare skin and no filters." />}
       <Text style={styles.step}>
         {currentAngle
           ? `${session.captures.length + 1} OF ${REQUIRED_CAPTURE_ANGLES.length}`
@@ -430,7 +442,7 @@ export default function CaptureScreen() {
       {currentAngle === 'front' ? (
         <InfoCard
           title="On-device face check"
-          body="Face detection runs entirely on this phone to check framing and align facial zones. It does not identify you, and neither the photo nor the face geometry is uploaded or stored beyond this check-in."
+          body="Face detection runs entirely on this phone to check framing and align facial zones. It does not identify you, and face geometry stays on this phone. Only live analysis sends the three photos after confirmation."
           tone="green"
         />
       ) : null}

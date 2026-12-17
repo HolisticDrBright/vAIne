@@ -103,8 +103,8 @@ const styles = StyleSheet.create({
   faceScale: { transform: [{ scale: 1.75 }] },
   photo: { position: 'absolute', width: '100%', height: '100%', resizeMode: 'cover' },
   focusFrame: { position: 'absolute', left: 24, right: 24, top: 34, bottom: 34, borderRadius: 90, borderWidth: 1.5, borderColor: colors.gold, backgroundColor: `${colors.gold}0A` },
-  label: { position: 'absolute', left: 14, bottom: 14, backgroundColor: `${colors.white}ED`, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 11, paddingVertical: 7, borderRadius: radius.pill },
+  label: { position: 'absolute', left: 14, bottom: 14, backgroundColor: `${colors.panel}ED`, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 11, paddingVertical: 7, borderRadius: radius.pill },
   labelText: { color: colors.oliveDark, fontWeight: '800', fontSize: 9, letterSpacing: 0.8 },
-  localBadge: { position: 'absolute', right: 14, top: 14, backgroundColor: `${colors.white}ED`, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 9, paddingVertical: 6, borderRadius: radius.pill },
+  localBadge: { position: 'absolute', right: 14, top: 14, backgroundColor: `${colors.panel}ED`, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 9, paddingVertical: 6, borderRadius: radius.pill },
   localBadgeText: { color: colors.green, fontSize: 7, fontWeight: '800', letterSpacing: 0.5 },
 });

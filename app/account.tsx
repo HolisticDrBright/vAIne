@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   confirmCard: { borderRadius: radius.medium, borderWidth: 1, borderColor: `${colors.danger}66`, backgroundColor: `${colors.danger}0C`, padding: 17, gap: 12, ...shadows.card },
   confirmTitle: { color: colors.danger, fontFamily: fonts.display, fontSize: 17 },
   confirmBody: { color: colors.text, fontSize: 12, lineHeight: 18 },
-  danger: { minHeight: 52, borderRadius: radius.pill, borderWidth: 1, borderColor: `${colors.danger}88`, backgroundColor: `${colors.white}AA`, justifyContent: 'center', alignItems: 'center' },
+  danger: { minHeight: 52, borderRadius: radius.pill, borderWidth: 1, borderColor: `${colors.danger}88`, backgroundColor: `${colors.panel}AA`, justifyContent: 'center', alignItems: 'center' },
   dangerSolid: { backgroundColor: colors.danger, borderColor: colors.danger, ...shadows.card },
   dangerText: { color: colors.danger, fontSize: 14, fontWeight: '600' },
   dangerTextSolid: { color: colors.white, fontWeight: '700' },

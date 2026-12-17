@@ -22,8 +22,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function applyBetaCatalogTestingOverride(entry: unknown): unknown {
   if (!isRecord(entry)) return entry;
 
-  const facegevity = entry.productId === 'healthgevity-facegevity';
-  const ordinaryResearchPreview = entry.catalogState === 'research_only';
+  if (entry.catalogState !== 'research_only' || entry.evidenceReviewStatus === 'rejected') return entry;
+
   const blocker = typeof entry.blocker === 'string' ? entry.blocker : '';
   const sufficientlyIdentifiedTopical =
     entry.active === true &&
@@ -32,8 +32,8 @@ export function applyBetaCatalogTestingOverride(entry: unknown): unknown {
     entry.availabilityStatus !== 'discontinued' &&
     !missingProductPattern.test(blocker);
 
-  if (!sufficientlyIdentifiedTopical || (!facegevity && !ordinaryResearchPreview)) return entry;
-  if (!facegevity && entry.evidenceReviewStatus === 'approved') return entry;
+  if (!sufficientlyIdentifiedTopical || (blocker.trim() && !/^Research only:/i.test(blocker))) return entry;
+  if (entry.evidenceReviewStatus === 'approved') return entry;
 
   const sourceNotes = isRecord(entry.sourceNotes) ? entry.sourceNotes : {};
   const existingNote = typeof sourceNotes.notes === 'string' && sourceNotes.notes.trim()

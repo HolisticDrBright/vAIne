@@ -578,6 +578,20 @@ def convert_affiliate_catalog(rows: list[list[str | None]], source_file: str, ex
     return entries
 
 
+def apply_owner_approvals(entries):
+    import hashlib
+    source = Path(__file__).resolve().parents[1] / 'data/catalog-approvals.json'
+    manifest = json.loads(source.read_text(encoding='utf-8'))
+    approved = manifest['fingerprints']
+    for row in entries:
+        if row['catalogState'] != 'research_only' or row['blocker']:
+            continue
+        candidate = dict(row, evidenceReviewStatus='approved', lastReviewedAtIso=manifest['originalDates'].get(row['productId']))
+        digest = hashlib.sha256(json.dumps(candidate, sort_keys=True).encode()).hexdigest()
+        if approved.get(row['productId']) == digest:
+            row.update(catalogState='catalog_approved', evidenceReviewStatus='approved', lastReviewedAtIso=candidate['lastReviewedAtIso'], active=row['productId'] not in manifest['holds'])
+
+
 def main(argv: list[str]) -> int:
     import argparse
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -593,6 +607,7 @@ def main(argv: list[str]) -> int:
         affiliate = Path(args.affiliate_catalog)
         existing = {normalized_name(e['brand'], e['productName']) for e in entries}
         entries += convert_affiliate_catalog(read_sheet(affiliate, AFFILIATE_SHEET_NAME), affiliate.name, existing)
+    apply_owner_approvals(entries)
     output = Path(args.output)
     output.write_text(json.dumps(entries, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 

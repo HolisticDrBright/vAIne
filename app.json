@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "scheme": "vaine",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#F6F3EA",
     "ios": {
       "supportsTablet": true,
@@ -34,13 +34,14 @@
       "bundler": "metro"
     },
     "plugins": [
+      ["expo-image-picker", { "photosPermission": "Choose a product label or shelf photo to read on this device.", "microphonePermission": false }],
       "expo-router",
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow vAIne to capture photos for a local visual skin check-in.",
+          "cameraPermission": "Allow vAIne to capture skin check-ins and scan product labels. Live analysis requires separate consent.",
           "recordAudioAndroid": false,
-          "barcodeScannerEnabled": false
+          "barcodeScannerEnabled": true
         }
       ],
       [

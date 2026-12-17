@@ -38,12 +38,12 @@ approved. Rows that already exist in the governed workbook are skipped.
 
 ### Catalog State and the research preview
 
-The governed workbook's `Catalog State` column is the visibility authority:
+The workbook provides the initial state. Exact record approvals from data/catalog-approvals.json are applied during import. Operational holds override approval. src/data/catalogPrices.json contains dated manufacturer list prices, including starting prices for multiple sizes, and cannot promote a product.
 
 | Catalog State | In the app |
 | --- | --- |
 | `catalog_approved` | Offered in routines, badge "From your list". |
-| `research_only` | Beta default: rows with an official-page Verification Level and no blocker are offered with the badge "Research preview". Pass `--no-research-preview` to hide them, which is the launch rule. |
+| `research_only` | Eligible rows are browse-only research previews. Routine steps, shopping picks, and replacements require approval. |
 | `blocked` | Held back; the `Blocker / Known Issue` text is shown as the reason. |
 | `out_of_scope` | Held back (devices, ingestibles). |
 

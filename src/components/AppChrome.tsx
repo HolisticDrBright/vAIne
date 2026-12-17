@@ -1,7 +1,7 @@
 import { PropsWithChildren } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { colors, fonts, radius, shadows } from '@/theme';
 
 type ScreenProps = PropsWithChildren<{
@@ -11,23 +11,32 @@ type ScreenProps = PropsWithChildren<{
 }>;
 
 export function Screen({ title, back = false, scroll = true, children }: ScreenProps) {
+  const path = usePathname();
+  const tabs = [['Today','/'], ['My skin','/skin'], ['Scan','/scan'], ['Shelf','/shelf'], ['Progress','/timeline']] as const;
   const body = <View style={styles.content}>{children}</View>;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={back ? 'Go back' : 'Open menu'}
+          accessibilityLabel={back ? 'Go back' : 'Privacy settings'}
           style={styles.headerButton}
-          onPress={back ? () => router.back() : undefined}
+          onPress={back ? () => router.canGoBack() ? router.back() : router.replace('/') : () => router.push('/privacy')}
         >
-          <Text style={styles.headerIcon}>{back ? '‹' : '☰'}</Text>
+          <Text style={styles.headerIcon}>{back ? '‹' : '⚙'}</Text>
         </Pressable>
         <Text style={styles.headerTitle}>{title}</Text>
-        <View style={styles.headerButton}><Text style={styles.headerIcon}>♧</Text></View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open coach" style={styles.headerButton} onPress={() => router.navigate('/coach')}><Text style={styles.headerIcon}>?</Text></Pressable>
       </View>
       {scroll ? <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>{body}</ScrollView> : body}
+      {scroll && !['/processing','/capture','/consent','/routine-intake'].includes(path) && (
+        <View style={{ flexDirection: 'row', backgroundColor: colors.cream, borderTopWidth: 1, borderColor: colors.line }}>
+          {tabs.map(([label, href]) => <Pressable key={href} accessibilityRole="tab" accessibilityState={{ selected: path === href }} onPress={() => router.navigate(href)} style={{ flex: 1, minHeight: 54, justifyContent: 'center', backgroundColor: path === href ? colors.sageWash : colors.cream }}>
+            <Text style={{ color: path === href ? colors.oliveDark : colors.muted, fontWeight: path === href ? '800' : '500', textAlign: 'center', fontSize: 13 }}>{label}</Text>
+          </Pressable>)}
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -76,10 +85,10 @@ const styles = StyleSheet.create({
   headerTitle: { color: colors.text, fontSize: 19, fontFamily: fonts.display, fontWeight: '400' },
   scroll: { paddingBottom: 34 },
   content: { padding: 20, gap: 14, width: '100%', maxWidth: 480, alignSelf: 'center' },
-  legal: { color: colors.muted, textAlign: 'center', fontSize: 10, lineHeight: 16, marginTop: 4, backgroundColor: `${colors.white}99`, borderWidth: 1, borderColor: `${colors.line}88`, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 7, alignSelf: 'center', overflow: 'hidden' },
+  legal: { color: colors.muted, textAlign: 'center', fontSize: 13, lineHeight: 18, marginTop: 4, backgroundColor: `${colors.panel}99`, borderWidth: 1, borderColor: `${colors.line}88`, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 7, alignSelf: 'center', overflow: 'hidden' },
   primary: { backgroundColor: colors.blue, minHeight: 54, justifyContent: 'center', alignItems: 'center', borderRadius: radius.pill, marginTop: 4, ...shadows.card },
   primaryText: { color: colors.white, fontWeight: '700', fontSize: 14 },
-  secondary: { minHeight: 52, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.gold, backgroundColor: `${colors.white}AA`, justifyContent: 'center', alignItems: 'center' },
+  secondary: { minHeight: 52, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.gold, backgroundColor: `${colors.panel}AA`, justifyContent: 'center', alignItems: 'center' },
   secondaryText: { color: colors.text, fontSize: 14, fontWeight: '600' },
   pressed: { opacity: 0.78, transform: [{ scale: 0.99 }] },
   disabled: { opacity: 0.42 },

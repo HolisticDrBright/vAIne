@@ -9,6 +9,7 @@ const NOW = '2026-08-06T12:00:00.000Z';
 
 const reviewedCleanser = {
   schemaVersion: CATALOG_ENTRY_SCHEMA_VERSION,
+  catalogState: 'catalog_approved',
   productId: 'reviewed-cleanse-1',
   brand: 'Reviewed Brand',
   productName: 'Reviewed Hydrating Cleanser',

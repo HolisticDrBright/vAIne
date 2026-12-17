@@ -1,3 +1,4 @@
+import { PhotoHistory } from '@/components/PhotoHistory';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { InfoCard, LegalNote, PrimaryButton, Screen, SecondaryButton } from '@/components/AppChrome';
@@ -135,7 +136,7 @@ export default function CompareScreen() {
               <Text style={styles.check}>{framing?.kind === 'matched' ? '☑' : '□'} Face distance and angle look similar</Text>
               <Text style={styles.check}>□ Makeup, filters, and expression are comparable</Text>
             </View>
-            <InfoCard title="No automatic conclusion" body="Differences can come from lighting, camera processing, positioning, products, or ordinary day-to-day variation. This beta does not calculate improvement." tone="lilac" />
+            <InfoCard title="No automatic conclusion" body="Differences can come from lighting, camera processing, positioning, products, or ordinary day-to-day variation. The comparison does not measure improvement." tone="lilac" />
           </>
         ) : (
           <InfoCard title="Current check-in is not comparison-enabled" body="The saved baseline remains available, but this check-in’s progress setting was off. vAIne will not present it as a follow-up comparison." tone="lilac" />
@@ -143,7 +144,8 @@ export default function CompareScreen() {
       ) : null}
 
       {baseline || analysis.result ? <PrimaryButton label="Create a progress card" onPress={() => router.push('/progress-card')} /> : null}
-      {baseline ? <SecondaryButton label="Delete saved baseline photos" onPress={() => { void clearBaseline(); }} /> : null}
+      {baseline && <PhotoHistory key={baseline.savedAtIso} baseline={baseline} canSave={canSave && !currentIsBaseline}/>}
+      {baseline ? <SecondaryButton label="Delete baseline and all follow-up photos"  onPress={() => { void clearBaseline(); }} /> : null}
       <SecondaryButton label="Privacy controls" onPress={() => router.push('/privacy')} />
       <SecondaryButton label="Back to home" onPress={() => router.replace('/')} />
       <LegalNote />

@@ -226,7 +226,7 @@ const FAILURE_MESSAGES: Record<AnalysisFailureKind, string> = {
   analysis_unavailable:
     'Live analysis is switched off right now. Your photos stay on this device; please try again later.',
   quota_exceeded:
-    'You have reached the beta limit for analyses for now. Your photos stay on this device; please try again later.',
+    'You have reached the current analysis limit; please try again later.',
   photos_rejected:
     'These photos could not be accepted for analysis. Please retake them and try again.',
   provider_refused:

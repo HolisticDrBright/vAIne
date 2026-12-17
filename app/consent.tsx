@@ -50,7 +50,8 @@ export default function ConsentScreen() {
   const { profile, status: profileStatus, updateProfile } = useLocalProfile();
   const { route, demoReason } = useAnalysisRuntime();
   const live = route === 'live';
-  const canContinue = analysis && !starting;
+  const canContinue = analysis && !starting && demoReason !== 'checking';
+  useEffect(() => { setAnalysis(false); }, [live]);
 
   // Only the optional progress choice is remembered as a default. The two
   // required choices are re-confirmed for every check-in.
@@ -70,6 +71,7 @@ export default function ConsentScreen() {
       temporaryDeviceStorage: true,
       progressTracking,
       researchUse: false,
+      analysisMode: live ? 'live' : 'synthetic_demo',
     });
     router.replace('/capture');
   };
@@ -86,7 +88,7 @@ export default function ConsentScreen() {
         <ConsentRow
           title={live ? 'Analyze these photos' : 'Use photos in this check-in'}
           body={live
-            ? 'I agree to send these photos securely for this analysis. vAIne stores the result, not the submitted photos.'
+            ? 'I agree to send these photos to vAIne and Anthropic, its AI vision provider for this check-in. vAIne saves the photo-free result in my account. I can remove it by deleting my account.'
             : 'I agree to use these photos in the local test flow. They are not sent for AI analysis.'}
           selected={analysis}
           required

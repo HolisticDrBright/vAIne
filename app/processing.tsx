@@ -1,3 +1,4 @@
+import { canProcessCheckIn } from '@/domain/analysis/checkInConsent';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -15,18 +16,26 @@ const demoSteps = [
 const liveSteps = [
   'Re-encode photos on this phone (metadata removed)',
   'Send once to the analysis service',
-  'Validate the result and delete the photos there',
+  'Check image quality and validate the result',
 ] as const;
 
 export default function ProcessingScreen() {
   const { analysis, serviceDescriptor, startAnalysis, resetAnalysis } = useAnalysisSession();
   const { session, clearCaptures } = useCaptureSession();
   const isDemo = serviceDescriptor.mode === 'synthetic_demo';
+  const allowed = canProcessCheckIn(serviceDescriptor.mode, session.consent, session.captures.length);
   const preparationSteps = isDemo ? demoSteps : liveSteps;
 
   useEffect(() => {
-    if (analysis.status === 'idle') void startAnalysis(session.captures);
-  }, [analysis.status, session.captures, startAnalysis]);
+    if (allowed && analysis.status === 'idle') void startAnalysis(session.captures);
+  }, [allowed, analysis.status, session.captures, startAnalysis]);
+
+  if (!allowed) return (
+    <Screen title="Review your check-in" back>
+      <InfoCard title="Confirm your choice" body="Your current analysis mode or photos do not match this check-in. Review your privacy choices and start again." />
+      <PrimaryButton label="Review privacy choices" onPress={() => router.replace('/consent')} />
+    </Screen>
+  );
 
   const retry = () => {
     resetAnalysis();
@@ -49,15 +58,15 @@ export default function ProcessingScreen() {
           {analysis.status === 'ready'
             ? isDemo ? 'Your sample view is ready' : 'Your analysis is ready'
             : analysis.status === 'error'
-              ? 'The sample could not be prepared'
+              ? (isDemo ? 'The sample could not be prepared' : 'Analysis could not finish')
               : analysis.status === 'retake'
                 ? 'A retake is needed'
                 : 'Building Your Skin Today'}
         </Text>
         <Text style={styles.subtitle}>
           {isDemo
-            ? 'This milestone validates and presents fictional demonstration data. It does not inspect, transmit, or analyze your photos.'
-            : 'Your live skin appearance analysis is running now.'}
+            ? 'This example uses fictional results. It does not inspect, transmit, or analyze your photos.'
+            : 'Live analysis uses your three photos to describe visible cosmetic features.'}
         </Text>
       </View>
 
@@ -83,7 +92,7 @@ export default function ProcessingScreen() {
         />
       ) : (
         <InfoCard
-          title="Real analysis in progress"
+          title="Live photo analysis"
           body="If the photos cannot support a confident result, vAIne will ask you to retake them instead of showing a sample."
           tone="green"
         />

@@ -18,13 +18,16 @@ import { pickDailyTechnique, type DailyTechniquePick } from '../techniques/daily
 export type SafetyAnswer = 'yes' | 'no' | 'prefer_not_to_say';
 export type RoutinePeriod = 'am' | 'pm';
 export type RoutineMode = 'standard' | 'gentle' | 'cautious';
-export type BudgetPreference = 'up_to_25' | 'up_to_50' | 'up_to_100' | 'no_limit';
+export type BudgetPreference = 'up_to_25' | 'up_to_50' | 'up_to_100' | 'up_to_150' | 'up_to_250' | 'up_to_500' | 'no_limit';
 export type RoutineProductCount = 2 | 4 | 6 | 8;
 
 export const budgetMaximumCents: Record<BudgetPreference, number | null> = {
   up_to_25: 2500,
   up_to_50: 5000,
   up_to_100: 10000,
+  up_to_150: 15000,
+  up_to_250: 25000,
+  up_to_500: 50000,
   no_limit: null,
 };
 
@@ -32,6 +35,9 @@ export const budgetPreferenceLabels: Record<BudgetPreference, string> = {
   up_to_25: 'Up to $25 per product',
   up_to_50: 'Up to $50 per product',
   up_to_100: 'Up to $100 per product',
+  up_to_150: 'Up to $150 per product',
+  up_to_250: 'Up to $250 per product',
+  up_to_500: 'Up to $500 per product',
   no_limit: 'No price limit',
 };
 
@@ -63,6 +69,7 @@ export interface RoutineSafetyIntake {
   knownAllergyOrReaction: SafetyAnswer;
   currentStrongActives: SafetyAnswer;
   avoidFragrance: boolean;
+  totalBudget?: BudgetPreference;
   budgetPreference: BudgetPreference;
   /** Maximum number of unique named products across AM, PM, and weekly care. */
   routineProductCount: RoutineProductCount;
@@ -162,6 +169,7 @@ export type NoProductReason =
   | 'no_products_in_slot'
   | 'no_goal_match'
   | 'safety_excluded'
+  | 'total_budget'
   | 'over_budget'
   | 'routine_size_limit'
   | 'scheduled_elsewhere'
@@ -262,12 +270,13 @@ export const noProductReasonCopy: Record<NoProductReason, string> = {
   no_products_in_slot: 'The product list has no product for this step yet.',
   no_goal_match: 'No listed product for this step matches the appearance goals in this check-in.',
   safety_excluded: 'Listed products for this step were excluded by your safety answers.',
+  total_budget: 'No additional matched product fits the remaining total budget at a verified USD price.',
   over_budget: 'Matching products for this step are above your per-product budget.',
   routine_size_limit: 'A matching product was left out to honor the routine size you chose.',
   scheduled_elsewhere: 'Your selected product for this category is scheduled at another time of day.',
   no_products_of_type: 'The product list has no product of this type yet.',
   duplicate_active: 'Matching products for this step share a key active with a product already in this routine, so they were left out to avoid doubling up.',
-  held_back_for_review: 'Listed products for this step are held back until their review is complete. See the held-back list for each reviewer’s reason.',
+  held_back_for_review: 'Listed products for this step are held back until their review is complete.',
 };
 
 /** Explains a missing interest pick in words that name the type. */
@@ -279,10 +288,11 @@ export function interestReasonCopy(interest: ProductType, reason: NoProductReaso
       return `The product list has no ${plural} yet.`;
     case 'support_paused': return `Listed ${plural} are paused for this routine because of a safety answer.`;
     case 'safety_excluded': return `Listed ${plural} were excluded by your safety answers.`;
+    case 'total_budget': return noProductReasonCopy.total_budget;
     case 'over_budget': return `Listed ${plural} that fit you are above your per-product budget.`;
     case 'no_goal_match': return `No listed ${plural} match the appearance goals in this check-in.`;
     case 'duplicate_active': return `Listed ${plural} that fit you share a key active with a product already in this routine.`;
-    case 'held_back_for_review': return `Listed ${plural} are held back until their review is complete. See the held-back list for each reviewer’s reason.`;
+    case 'held_back_for_review': return `Listed ${plural} are held back until their review is complete.`;
     case 'hidden_for_review': return noProductReasonCopy.hidden_for_review;
     case 'routine_size_limit': return noProductReasonCopy.routine_size_limit;
     case 'scheduled_elsewhere': return noProductReasonCopy.scheduled_elsewhere;
@@ -312,7 +322,7 @@ export function buildSafetyProfile(intake: RoutineSafetyIntake): SafetyProfile {
     sensitivityPreference: intake.sensitivityPreference,
     avoidFragrance: intake.avoidFragrance,
     avoidEssentialOils: intake.sensitivityPreference === 'sensitive',
-    allergies: intake.knownAllergyOrReaction === 'yes' ? intake.avoidIngredients ?? [] : [],
+    allergies: intake.avoidIngredients ?? [],
     currentActiveFamilies: intake.currentStrongActives === 'yes' ? intake.currentActiveFamilies ?? [] : [],
   };
 }
@@ -406,6 +416,7 @@ export function sharedSignatureActives(left: ProductCandidate, right: ProductCan
 
 function redundantWith(product: ProductCandidate, chosen: readonly ProductCandidate[]): SignatureActive[] {
   for (const existing of chosen) {
+    if(pairingRisk(existing,product)) return [{key:'layering',label:'a retinoid and exfoliating acid pairing'}];
     const shared = sharedSignatureActives(existing, product);
     if (shared.length) return shared;
   }
@@ -483,7 +494,9 @@ export interface HeldBackSummary {
   productTypes: readonly ProductType[];
 }
 
+import { pairingRisk, relevance } from './personalization';
 export interface RoutineBuildOptions {
+  trend?: SkinObservationTag;
   /** Technique library to draw today's session from; empty means no technique step. */
   techniques?: readonly Technique[];
   /** Device-local calendar date (YYYY-MM-DD) used to rotate the technique session. */
@@ -493,6 +506,7 @@ export interface RoutineBuildOptions {
    * role (safety and budget still apply); products marked not for me are
    * never offered. Neither relaxes a safety rule.
    */
+  ownedIds?: readonly string[];
   decisions?: ProductDecisions;
   /** Held-back rows, so a step with no product can say "held back for review" instead of "none yet". */
   heldBack?: readonly HeldBackSummary[];
@@ -509,12 +523,29 @@ export function allowedSlotsFor(intake: RoutineSafetyIntake): Set<RoutineSlot> {
     : ['cleanse', 'support', 'hydrate', 'protect', 'weekly']);
 }
 
+function fitsTotalBudget(product: ProductCandidate, chosen: readonly ProductCandidate[], cap: number | null, owned: readonly string[]): boolean {
+  if (cap === null) return true;
+  const unique = new Map([...chosen, product].map(item => [item.id, item]));
+  let total = 0;
+  for (const item of unique.values()) {
+    if (owned.includes(item.id)) continue;
+    if (item.currencyCode !== 'USD' || item.listPriceCents === null) return false;
+    total += item.listPriceCents;
+  }
+  return total <= cap;
+}
+
 export function buildSyntheticRoutine(
   analysis: SkinAnalysis,
   intake: RoutineSafetyIntake,
-  catalog: readonly ProductCandidate[],
+  listed: readonly ProductCandidate[],
   options: RoutineBuildOptions = {},
 ): BuiltRoutine {
+  const catalog = listed.filter(product => !product.catalogState || product.catalogState === 'catalog_approved');
+  const previews = listed.filter(product => product.catalogState === 'research_only');
+  const owned = options.ownedIds ?? [];
+  const cap = budgetMaximumCents[intake.totalBudget ?? 'no_limit'];
+  const affordable = (product: ProductCandidate, chosen: readonly ProductCandidate[]) => fitsTotalBudget(product, chosen, cap, owned);
   const mode = routineModeFor(intake);
   const namedSamplesHidden = namedProductsHiddenFor(intake);
   const holdTargetedSupport =
@@ -524,10 +555,25 @@ export function buildSyntheticRoutine(
   const profile = buildSafetyProfile(intake);
   const requestedTags = requestedTagsFor(analysis);
   const maxPriceCents = budgetMaximumCents[intake.budgetPreference];
-  const priceTieBreaker = intake.budgetPreference === 'no_limit' ? 'higher' : 'lower';
+  const priceTieBreaker = 'lower' as const;
   const decisions = options.decisions ?? emptyProductDecisions;
   const notForMe = new Set(decisions.notForMe);
-  const rankedAll = rankEligibleProducts(catalog, profile, requestedTags, maxPriceCents, priceTieBreaker);
+  const score = (p:ProductCandidate,t:readonly SkinObservationTag[])=>relevance(analysis,t,p,options.trend);
+  const broad = rankEligibleProducts(catalog, profile, requestedTags, maxPriceCents, priceTieBreaker,'USD',
+    {relevance:score,requireGoalMatch:false});
+  // Broaden by explicit choice or a missing basic step. Keep goal matches first.
+  const matches = broad.filter(x=>x.eligibility.matchedTags.length);
+  const extras = broad.filter(({product:p,eligibility})=>{
+    if (eligibility.matchedTags.length) return false;
+    if (decisions.inProtocol.includes(p.id)) return true;
+    if (p.catalogState!=='catalog_approved' || analysis.professionalReview.recommended) return false;
+    if (matches.some(m=>m.product.routineSlot===p.routineSlot && !notForMe.has(m.product.id))) return false;
+    if (p.routineSlot==='protect') return true;
+    if (p.routineSlot!=='cleanse' && p.routineSlot!=='hydrate') return false;
+    return !p.activeFamilies.some(f=>['retinoid','exfoliating-acid'].includes(f)) &&
+      !/scrub|peel|exfoliat|eye|lip |toner|mist/i.test(p.productName);
+  });
+  const rankedAll = [...matches,...extras];
   const ranked = rankedAll.filter(({ product }) => !notForMe.has(product.id));
   const setAsideCount = rankedAll.length - ranked.length;
   const productCount = intake.routineProductCount ?? 4;
@@ -536,7 +582,7 @@ export function buildSyntheticRoutine(
   const selectable = ranked.filter(({ product }) => allowedSlots.has(product.routineSlot));
   const selection = namedSamplesHidden
     ? { selected: [], skippedForActive: [], pinnedUnavailable: [] }
-    : selectRoutineProducts(selectable, productCount, interests, decisions.inProtocol);
+    : selectRoutineProducts(selectable, productCount, interests, decisions.inProtocol, affordable, owned);
   const { selected, skippedForActive } = selection;
   const pinnedUnavailable = selection.pinnedUnavailable.flatMap((id) => {
     const product = catalog.find((candidate) => candidate.id === id);
@@ -555,8 +601,10 @@ export function buildSyntheticRoutine(
   const pmSlots: RoutineSlot[] = holdTargetedSupport ? coreSlots : [...coreSlots, 'weekly'];
   const notes: string[] = ['Patch test one new product at a time and stop if irritation occurs.'];
 
+  if(options.trend && analysis.observationTags.includes(options.trend))
+    notes.push('A change in your saved photos gave a small preference to '+options.trend.replace('appearance.','').replaceAll('_',' ')+'. Lighting can affect scores.');
   notes.push(intake.budgetPreference === 'no_limit'
-    ? 'Price does not limit this routine. Ingredient evidence and fit rank first; a higher list price breaks only an otherwise equal tie.'
+    ? 'Price does not limit this routine. Ingredient evidence and fit rank first; a lower price breaks equal ties.'
     : `Budget applied: ${budgetPreferenceLabels[intake.budgetPreference]}. Price never increases a product's evidence or match score.`);
   notes.push(`Routine size: up to ${productCount} unique products across morning, evening, and weekly care. A product used twice counts once.`);
 
@@ -581,7 +629,7 @@ export function buildSyntheticRoutine(
     notes.push('Products you added to your protocol are scheduled first in their step whenever they still pass your safety and budget answers.');
   }
   if (pinnedUnavailable.length) {
-    notes.push(`In your protocol but not scheduled because of your current safety or budget answers: ${pinnedUnavailable.join(', ')}.`);
+    notes.push(`In your protocol but not scheduled because of your safety answers, budget, product limit or overlapping actives: ${pinnedUnavailable.join(', ')}.`);
   }
   if (setAsideCount) {
     notes.push(`${setAsideCount} matching product${setAsideCount === 1 ? '' : 's'} you marked not for me ${setAsideCount === 1 ? 'was' : 'were'} left out.`);
@@ -609,9 +657,10 @@ export function buildSyntheticRoutine(
       ? 'hidden_for_review'
       : selectedInOtherPeriod
         ? 'scheduled_elsewhere'
+        : matchingAvailable && ranked.filter(({product}) => product.routineSlot === slot).every(({product}) => !affordable(product, selected.map(item => item.entry.product))) ? 'total_budget'
         : matchingAvailable
           ? (selected.length >= productCount ? 'routine_size_limit' : 'duplicate_active')
-          : explained === 'no_products_in_slot' && heldBackSlots.has(slot)
+          : explained === 'no_products_in_slot' && (heldBackSlots.has(slot) || previews.some(product => product.routineSlot === slot))
             ? 'held_back_for_review'
             : explained;
     return [makeStep(slot, period, null, [], null, reason)];
@@ -643,7 +692,7 @@ export function buildSyntheticRoutine(
   const inRoutineIds = new Set(selected.map(({ entry }) => entry.product.id));
   const rankedForPicks = namedSamplesHidden
     ? []
-    : rankEligibleProducts(catalog, profile, requestedTags, maxPriceCents, priceTieBreaker, 'USD', { requireGoalMatch: false })
+    : rankEligibleProducts(catalog, profile, requestedTags, maxPriceCents, priceTieBreaker, 'USD', { requireGoalMatch: false, relevance:score })
       .filter(({ product }) => !notForMe.has(product.id));
   const pickedIds = new Set<string>();
   // Products already in the plan, plus earlier picks: a new pick must not
@@ -656,7 +705,7 @@ export function buildSyntheticRoutine(
     const fresh = candidates.filter((entry) => !pickedIds.has(entry.product.id));
     const pool = fresh.length ? fresh : candidates;
     const best = pool.find((entry) => (
-      inRoutineIds.has(entry.product.id) || pickedIds.has(entry.product.id) || !redundantWith(entry.product, chosenProducts).length
+      affordable(entry.product, chosenProducts) && (inRoutineIds.has(entry.product.id) || pickedIds.has(entry.product.id) || !redundantWith(entry.product, chosenProducts).length)
     ));
     if (best) {
       pickedIds.add(best.product.id);
@@ -672,9 +721,10 @@ export function buildSyntheticRoutine(
     const explained = explainMissingInterest(interest, catalog, allowedSlots, profile, requestedTags);
     const reason: NoProductReason = namedSamplesHidden
       ? 'hidden_for_review'
+      : pool.length && pool.every(entry => !affordable(entry.product, chosenProducts)) ? 'total_budget'
       : pool.length
         ? 'duplicate_active'
-        : explained === 'no_products_of_type' && heldBackTypes.has(interest)
+        : explained === 'no_products_of_type' && (heldBackTypes.has(interest) || previews.some(product => product.productTypes?.includes(interest)))
           ? 'held_back_for_review'
           : explained;
     return { interest, product: null, matchedTags: [], inRoutine: false, noProductReason: reason };
@@ -691,7 +741,7 @@ export function buildSyntheticRoutine(
   ];
 
   const technique = pickDailyTechnique(
-    options.techniques ?? [],
+    techniqueQuestionsAnswered(intake) ? options.techniques ?? [] : [],
     buildTechniqueSafetyProfile(intake, analysis),
     requestedTags,
     intake.toolsOwned ?? [],
@@ -791,7 +841,14 @@ function matchesRole(product: ProductCandidate, role: SelectionRole): boolean {
     case 'protect': return product.routineSlot === 'protect';
     case 'cleanse': return product.routineSlot === 'cleanse';
     case 'hydrate': return product.routineSlot === 'hydrate' && !/\b(toner|essence|mist)\b/i.test(text);
-    case 'toner': return product.routineSlot === 'hydrate' && /\b(toner|essence|mist)\b/i.test(text) && !product.activeFamilies.includes('exfoliating-acid');
+    case 'toner': {
+      // The reviewed Hydrosoul mist has citric acid but no exfoliating use.
+      // Keep its active-family flags for eligibility and duplicate checks.
+      const mist = product.id==='inbluem-native-hydrosoul-cleansing-and-toning-mist'
+        && !/\b(glycolic|salicylic|mandelic|lactic) acid\b/i.test(text);
+      return product.routineSlot==='hydrate' && /\b(toner|essence|mist)\b/i.test(text)
+        && (mist || !product.activeFamilies.includes('exfoliating-acid'));
+    }
     case 'peptide': return product.routineSlot === 'support' && (advanced?.category === 'peptide' || product.activeFamilies.includes('peptide'));
     case 'exosome': return product.routineSlot === 'support' && Boolean(advanced && advanced.category !== 'peptide');
     case 'weekly': return product.routineSlot === 'weekly';
@@ -832,6 +889,8 @@ function selectRoutineProducts(
   count: RoutineProductCount,
   interests: readonly ProductType[] = [],
   pinnedIds: readonly string[] = [],
+  affordable: (product: ProductCandidate, chosen: readonly ProductCandidate[]) => boolean = () => true,
+  owned: readonly string[] = [],
 ): RoutineSelection {
   const selected: SelectedProduct[] = [];
   const used = new Set<string>();
@@ -845,27 +904,33 @@ function selectRoutineProducts(
     filledRoles.add(role);
   };
   // Products the person put in their protocol go first, in the role they
-  // fit best. They were chosen deliberately, so they are not checked against
-  // each other for shared actives, and they may exceed the routine size.
+  // fit best. A manual choice must respect the same limits as an automatic pick.
   for (const id of pinnedIds) {
     if (used.has(id)) continue;
     const candidate = ranked.find(({ product }) => product.id === id);
-    if (!candidate) { pinnedUnavailable.push(id); continue; }
+    if (!candidate || !affordable(candidate.product, chosen())) { pinnedUnavailable.push(id); continue; }
+    const overlap = redundantWith(candidate.product, chosen());
+    if (overlap.length || selected.length >= count) {
+      skippedForActive.push(...overlap);
+      pinnedUnavailable.push(id);
+      continue;
+    }
     take(candidate, roleForProduct(candidate.product));
   }
   const acceptable = (candidate: RankedProduct): boolean => {
-    if (used.has(candidate.product.id)) return false;
+    if (used.has(candidate.product.id) || !affordable(candidate.product, chosen())) return false;
     const shared = redundantWith(candidate.product, chosen());
     if (shared.length) { skippedForActive.push(...shared); return false; }
     return true;
   };
+  const byOwnership = (entries: RankedProduct[]) => entries.sort((a, b) => Number(owned.includes(b.product.id)) - Number(owned.includes(a.product.id)));
   const tryRole = (role: SelectionRole) => {
-    if (filledRoles.has(role)) return;
+    if (selected.length >= count || filledRoles.has(role)) return;
     // A targeted pick may already fill a later specialty role. Do not spend a
     // second routine slot on the same type of treatment just to fill the plan.
     if ((role === 'peptide' || role === 'exosome')
       && selected.some(({ entry }) => matchesRole(entry.product, role))) return;
-    const candidate = preferInterests(roleCandidates(ranked, role), interests).find(acceptable);
+    const candidate = byOwnership([...preferInterests(roleCandidates(ranked, role), interests)]).find(acceptable);
     if (!candidate) return;
     take(candidate, role);
   };
@@ -874,7 +939,7 @@ function selectRoutineProducts(
   const fallbackRoles: readonly SelectionRole[] = ['hydrate', 'cleanse', 'peptide', 'exosome', 'toner', 'weekly', 'targeted', 'protect'];
   for (const role of fallbackRoles) {
     if (selected.length >= count) break;
-    for (const candidate of preferInterests(roleCandidates(ranked, role), interests)) {
+    for (const candidate of byOwnership([...preferInterests(roleCandidates(ranked, role), interests)])) {
       if (selected.length >= count) break;
       if (!acceptable(candidate)) continue;
       take(candidate, role);
@@ -893,6 +958,16 @@ function titleForSelection(selection: SelectedProduct): string {
   }
 }
 
+// A listed acid alone cannot establish exfoliating use. Keep all family
+// exclusions for safety, but avoid assigning PM solely for citric acid.
+function eveningActive(product:ProductCandidate):boolean {
+  if(product.activeFamilies.includes('retinoid')) return true;
+  if(!product.activeFamilies.includes('exfoliating-acid')) return false;
+  const label=productText(product);
+  return !/\bcitric acid\b/i.test(label) ||
+    /\b(glycolic|lactic|mandelic|salicylic|azelaic|malic|tartaric) acid\b|exfolia|\b[abp]ha\b|gluconolactone/i.test(label);
+}
+
 function periodsForSelection(selection: SelectedProduct): readonly RoutinePeriod[] {
   const product = selection.entry.product;
   const supportsAm = protocolSupportsPeriod(product, 'am');
@@ -902,7 +977,7 @@ function periodsForSelection(selection: SelectedProduct): readonly RoutinePeriod
   if (product.routineSlot === 'cleanse' || product.routineSlot === 'hydrate') return ['am', 'pm'];
   if (selection.role === 'peptide') return ['am'];
   if (selection.role === 'exosome') return ['pm'];
-  if (product.activeFamilies.includes('retinoid') || product.activeFamilies.includes('exfoliating-acid')) return ['pm'];
+  if (eveningActive(product)) return ['pm'];
   if (product.activeFamilies.includes('vitamin-c')) return ['am'];
   return ['am'];
 }
@@ -920,7 +995,7 @@ export type AlternativeTarget =
   | { kind: 'role'; role: SelectionRole }
   | { kind: 'interest'; interest: ProductType };
 
-export const MAX_ALTERNATIVES = 8;
+
 
 /**
  * Other listed products the person could use for a step or a shopping pick:
@@ -935,7 +1010,7 @@ export function alternativeProductsFor(
   catalog: readonly ProductCandidate[],
   routine: Pick<BuiltRoutine, 'am' | 'pm'>,
   target: AlternativeTarget,
-  options: { decisions?: ProductDecisions; replacingProductId?: string | null; limit?: number } = {},
+  options: { trend?: SkinObservationTag; ownedIds?: readonly string[]; decisions?: ProductDecisions; replacingProductId?: string | null; limit?: number } = {},
 ): AlternativeProduct[] {
   if (namedProductsHiddenFor(intake)) return [];
   const decisions = options.decisions ?? emptyProductDecisions;
@@ -943,22 +1018,25 @@ export function alternativeProductsFor(
   const profile = buildSafetyProfile(intake);
   const requestedTags = requestedTagsFor(analysis);
   const maxPriceCents = budgetMaximumCents[intake.budgetPreference];
-  const priceTieBreaker = intake.budgetPreference === 'no_limit' ? 'higher' : 'lower';
+  const priceTieBreaker = 'lower' as const;
   const allowedSlots = allowedSlotsFor(intake);
   const inRoutine = new Map<string, ProductCandidate>();
   for (const step of [...routine.am, ...routine.pm]) {
     if (step.product) inRoutine.set(step.product.id, step.product);
   }
   const compareAgainst = [...inRoutine.values()].filter((product) => product.id !== options.replacingProductId);
-  const ranked = rankEligibleProducts(catalog, profile, requestedTags, maxPriceCents, priceTieBreaker, 'USD', { requireGoalMatch: false });
+  const ranked = rankEligibleProducts(catalog, profile, requestedTags, maxPriceCents, priceTieBreaker, 'USD', { requireGoalMatch: false, relevance:(p,t)=>relevance(analysis,t,p,options.trend) });
   return ranked
     .filter(({ product }) => (
-      allowedSlots.has(product.routineSlot)
+      (!product.catalogState || product.catalogState === 'catalog_approved')
+      && fitsTotalBudget(product, compareAgainst, budgetMaximumCents[intake.totalBudget ?? 'no_limit'], options.ownedIds ?? [])
+      && allowedSlots.has(product.routineSlot)
       && !notForMe.has(product.id)
       && product.id !== options.replacingProductId
       && (target.kind === 'role' ? matchesRole(product, target.role) : Boolean(product.productTypes?.includes(target.interest)))
     ))
-    .slice(0, options.limit ?? MAX_ALTERNATIVES)
+    .filter(({product})=>!compareAgainst.some(other=>pairingRisk(product,other)))
+    .slice(0, options.limit ?? catalog.length)
     .map(({ product, eligibility }) => ({
       product,
       matchedTags: eligibility.matchedTags,
